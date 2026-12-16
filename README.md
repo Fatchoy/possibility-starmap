@@ -2,6 +2,9 @@
 
 一个「点亮技能 → 看方向自己浮出来」的可玩小地图。纯静态，无依赖，无构建。
 
+**在线测试版**：https://fatchoy.github.io/possibility-starmap/ （GitHub Pages，main 分支根目录）
+更新：在 V4 目录跑 `./deploy.sh` 或 `deploy.ps1`（等价于 `git add -A && git commit && git push`），约 1 分钟后线上生效。
+
 ## 打开
 
 - 双击 `index.html`（或 `python -m http.server` 后访问）。
