@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>可能性星图 · 3D × AI × 设计</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-orb"></span>
+      <span class="brand-name">可能性星图</span>
+      <span class="brand-sub">3D × AI × 设计</span>
+    </div>
+    <div class="stats">
+      <button class="stat" id="statFound" type="button" title="看看所有方向"><span class="stat-k">发现方向</span><b id="statFoundN">0</b><span class="stat-d">/ 52</span></button>
+      <span class="stat-dot"></span>
+      <span class="stat stat-plain"><span class="stat-k">已点亮</span><b id="statLitN">0</b></span>
+      <span class="stat stat-plain" title="技能 × 技能 合成的可能"><span class="stat-k">合成</span><b id="statSynthN">0</b></span>
+    </div>
+    <div class="top-actions">
+      <button class="tbtn" id="btnSearch" type="button"><span class="tbtn-ico">⌕</span>搜索<kbd>Tab</kbd></button>
+      <button class="tbtn ico" id="btnSound" type="button" title="音效开关">♪</button>
+      <button class="tbtn ico" id="btnHelp" type="button" title="帮助">?</button>
+      <button class="tbtn" id="btnReset" type="button">重置</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="sidebar">
+      <div class="sb-block">
+        <div class="sb-head">元技能</div>
+        <div class="meta-list" id="metaList"></div>
+      </div>
+      <div class="sb-block grow">
+        <div class="sb-head"><span>软件</span><span class="sb-head-sub">点「接入」展开技能树</span></div>
+        <div class="sw-list" id="swList"></div>
+      </div>
+      <div class="sb-foot">
+        <span>左键 +1 · 右键 −1 · Shift 点击 −1</span>
+        <span>拖背景平移 · 滚轮缩放</span>
+      </div>
+    </aside>
+
+    <main class="stage" id="stage">
+      <div class="stars" id="stars" aria-hidden="true"></div>
+      <div class="world" id="world">
+        <svg class="links" id="links" aria-hidden="true"></svg>
+        <div class="nodes" id="nodes"></div>
+      </div>
+      <canvas id="fx" aria-hidden="true"></canvas>
+      <div class="hint" id="hint"></div>
+      <div class="zoomctl" id="zoomctl">
+        <button type="button" data-z="in" title="放大">＋</button>
+        <button type="button" data-z="out" title="缩小">−</button>
+        <button type="button" data-z="fit" title="适应画布">⤢</button>
+      </div>
+      <aside class="inspector" id="inspector"></aside>
+      <div class="codex" id="codex"></div>
+      <div class="route" id="route"></div>
+      <div class="disc-wrap" id="discWrap"></div>
+      <div class="toasts" id="toasts"></div>
+      <div class="tooltip" id="tooltip"></div>
+      <div class="legend">左键升级 · 右键降级 · <kbd>Tab</kbd> 搜索</div>
+    </main>
+  </div>
+
+  <div class="palette" id="palette">
+    <div class="pal-box">
+      <div class="pal-inputwrap"><span class="pal-ico">⌕</span><input id="palInput" type="text" placeholder="搜技能 / 软件 / 方向 …" autocomplete="off" spellcheck="false"></div>
+      <div class="pal-results" id="palResults"></div>
+      <div class="pal-foot">↑↓ 选择 · Enter 确认 · Esc 关闭</div>
+    </div>
+  </div>
+
+  <div class="modal" id="welcome">
+    <div class="w-card">
+      <button class="w-skip" id="wSkip" type="button">先随便看看 →</button>
+      <div class="w-kicker">3D × AI × 设计 · 技能星图</div>
+      <h1>你会的，能拼出什么？</h1>
+      <p class="w-lede">点亮技能，看哪些方向被你凑齐。<br>外圈灰着的那些，是你还没往那边想过的可能。</p>
+      <div class="w-steps">
+        <span><b>①</b> 接入一个软件</span>
+        <span><b>②</b> 点亮它的模块</span>
+        <span><b>③</b> 看方向自己浮出来</span>
+      </div>
+      <button class="w-go" id="wStart" type="button">开始探索</button>
+    </div>
+  </div>
+
+  <div class="modal" id="help">
+    <div class="h-card">
+      <button class="help-x" type="button" aria-label="关闭">×</button>
+      <div class="w-kicker">怎么玩</div>
+      <h2>规则很简单</h2>
+      <ul class="help-list">
+        <li><b>接入软件</b>：左边挑一个（或按 <kbd>Tab</kbd> 搜），它的模块会一圈炸开变成技能节点。</li>
+        <li><b>点亮技能</b>：左键点一下 +1 级（熟练 → 精通），右键或 Shift+点击 −1。点满 3 级后再点会清零。</li>
+        <li><b>技能资源</b>：点技能节点 → 右侧给出这个技能能用的 <b>工具 / 平台</b>、<b>开源 / 自建项目</b>、<b>课程 / 学习资源</b>，以及官方文档和搜教程入口。</li>
+        <li><b>方向</b>：外圈那些灰着的就是还没点亮的方向（没点亮也直接显示名字）。点亮的技能凑得越多，它越亮；到 70% 就会点亮。</li>
+        <li><b>下一步</b>：屏幕上方的小条会提示当前最划算的一步；差一块的方向会直接告诉你缺谁。</li>
+        <li><b>看路线</b>：点任意方向 → 右侧打开「补全路线」：还差几级、按什么顺序补、要不要先接入软件。点某一步直接执行；地图上会标序号并拉线到目标，顶部小条变成这条路线。</li>
+        <li><b>点「你」</b>：右侧打开「你想去哪？」目标面板——写一句目标（比如「转行做 AI 视频」「海外接单」），自动匹配最相关的方向 / 合成公式并列出最短路径。顶栏「发现方向」打开「你的可能性」面板（52 个方向 + 55 条 ⚡ 合成公式）。</li>
+        <li><b>操作</b>：拖背景平移，滚轮缩放，<kbd>Tab</kbd> 搜索，<kbd>?</kbd> 帮助。</li>
+      </ul>
+      <p class="help-note">数据：技能来自 Houdini / Unreal Engine / Premiere / PS / Figma 等公开文档里的模块；方向需求是 2026-12 招聘广告先验，不是统计结论。进度只存在你这台电脑的浏览器里（localStorage），不上传。</p>
+    </div>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="audio.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
