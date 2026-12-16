@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>可能性 v5 · 能力 × 条件 → 出路</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-top">
+    <span class="hero-k">可能性 · v5</span>
+    <button id="reset" type="button" class="reset">清空重来</button>
+  </div>
+  <h1>不挑行业：把你会的填进来，看出路。</h1>
+  <p>不按岗位分类。你是飞手、老师、程序员还是别的，只要把能力和条件填进来，都能拼出自己的可能。</p>
+</header>
+
+<main class="wrap">
+  <section class="panel">
+    <div class="sec">
+      <h2><b>1</b> 挑一个起点 <span class="hint">只是预填，不是限制</span></h2>
+      <div id="packs" class="packs"></div>
+    </div>
+    <div class="sec">
+      <h2><b>2</b> 你会什么 <span class="hint">点一下：1 → 2 → 3 级，再点回到 0</span></h2>
+      <input id="search" class="search" type="search" placeholder="搜：剪辑、讲课、英语…" autocomplete="off">
+      <div id="abilities" class="abilities"></div>
+    </div>
+    <div class="sec">
+      <h2><b>3</b> 你的条件</h2>
+      <div id="conds" class="conds"></div>
+    </div>
+  </section>
+
+  <section class="results">
+    <div class="res-head"><h2>你的可能性</h2><span id="resCount" class="res-count"></span></div>
+    <p id="condSummary" class="cond-summary"></p>
+    <div id="cards" class="cards"></div>
+    <div id="empty" class="empty">先点亮几项能力（或点上面的起点），这里会长出可能性。</div>
+  </section>
+</main>
+
+<footer class="foot">能力 × 条件 → 可能性 · 数据是手工先验（2026-12），不是统计结论</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
