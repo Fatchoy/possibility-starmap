@@ -165,7 +165,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;
   opacity:0;transition:stroke-dashoffset .7s var(--ease-out),opacity .4s,stroke .4s}
 .d-q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;
   color:rgba(255,255,255,.18);font-variant-numeric:tabular-nums}
-.d-label{font-size:9px;color:var(--dim);white-space:nowrap;opacity:0;letter-spacing:.01em;transition:opacity .35s,color .3s}
+.d-label{font-size:10px;color:var(--dim);white-space:nowrap;opacity:0;letter-spacing:.02em;transition:opacity .35s,color .3s}
 .dir.d-fog .d-label{opacity:.34;color:var(--dim2)}
 .dir.d-fog .d-prog{opacity:.18}
 .dir.d-fog .d-track{stroke:rgba(255,255,255,.06)}
@@ -471,3 +471,44 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;
 .rt-step.rt-add .rt-go{color:var(--cyan);border-color:rgba(92,200,255,.4)}
 .rt-hint{font-size:10.5px;color:var(--gold);padding:1px 2px 3px 26px}
 .rt-allok{font-size:12px;color:var(--gold);padding:4px 2px}
+
+
+/* ================= 首屏：还没点亮技能时 ================= */
+.first-hint{position:absolute;left:50%;bottom:82px;transform:translateX(-50%);font-size:13px;letter-spacing:.14em;color:rgba(255,255,255,.30);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s;z-index:18;text-align:center}
+.first-hint.show{opacity:1}
+.stage.empty-lv .dir{opacity:0;pointer-events:none}
+
+/* 技能等级语义 */
+.lv-defs{display:flex;flex-direction:column;gap:2px;margin:4px 0 8px}
+.lv-def{font-size:10.5px;line-height:1.45;color:var(--dim2);padding:2px 6px;border-radius:6px}
+.lv-def b{margin-right:5px;color:var(--dim)}
+.lv-def.on{color:var(--gold);background:rgba(255,209,102,.08)}
+.lv-def.on b{color:var(--gold)}
+
+/* 「你」面板：我现在能去哪 */
+.gs-where{width:100%;padding:8px 10px;border-radius:10px;border:1px solid rgba(92,200,255,.35);background:rgba(92,200,255,.08);color:var(--cyan);font-size:12.5px;font-weight:600;text-align:left}
+.gs-where:hover{background:rgba(92,200,255,.16)}
+.gs-or{font-size:10.5px;color:var(--dim2);margin:10px 0 4px}
+
+
+/* 能力组合节点 */
+.cnode{transition:opacity .2s}
+.cnode .c-wrap{display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .2s var(--ease-pop)}
+.cnode:hover .c-wrap{transform:scale(1.1)}
+.cnode .c-mark{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;
+  font-size:12px;line-height:1;color:#ffe2a6;background:rgba(255,180,84,.14);border:1px solid rgba(255,180,84,.5);
+  box-shadow:0 0 12px rgba(255,180,84,.22)}
+.cnode .c-label{font-size:10px;color:#ffd28a;white-space:nowrap;letter-spacing:.02em;opacity:.92}
+.cnode:hover .c-label{color:#fff2cc}
+/* 条件 */
+.cond-list .cond-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.cond-k{font-size:10.5px;color:var(--dim2);width:54px;flex:none}
+.cond-opts{display:flex;gap:4px;flex-wrap:wrap}
+.co{padding:2px 7px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#9fb0c3;font-size:10.5px}
+.co.on{background:rgba(95,208,255,.16);border-color:rgba(95,208,255,.55);color:#c9edff}
+/* 组合 inspector */
+.cb-gaps{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.cb-gap{font-size:11.5px;color:#a9b9c9}
+.cb-gap span{display:block;font-size:10.5px;color:var(--dim2)}
+.cb-risks{display:flex;flex-wrap:wrap;gap:4px}
+.cb-risk{font-size:10.5px;padding:1px 6px;border-radius:5px;background:rgba(255,110,110,.08);color:#ffb3b3;border:1px solid rgba(255,110,110,.18)}

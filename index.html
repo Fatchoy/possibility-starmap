@@ -38,6 +38,10 @@
         <div class="sb-head"><span>软件</span><span class="sb-head-sub">点「接入」展开技能树</span></div>
         <div class="sw-list" id="swList"></div>
       </div>
+      <div class="sb-block">
+        <div class="sb-head"><span>条件</span><span class="sb-head-sub">影响能力组合</span></div>
+        <div class="cond-list" id="condList"></div>
+      </div>
       <div class="sb-foot">
         <span>左键 +1 · 右键 −1 · Shift 点击 −1</span>
         <span>拖背景平移 · 滚轮缩放</span>
@@ -52,6 +56,7 @@
       </div>
       <canvas id="fx" aria-hidden="true"></canvas>
       <div class="hint" id="hint"></div>
+      <div class="first-hint" id="firstHint">点亮你的第一个能力 · 探索你的发展可能</div>
       <div class="zoomctl" id="zoomctl">
         <button type="button" data-z="in" title="放大">＋</button>
         <button type="button" data-z="out" title="缩小">−</button>
@@ -96,11 +101,11 @@
       <div class="w-kicker">怎么玩</div>
       <h2>把会的填进去，可能性自己长出来</h2>
       <ul class="help-list">
-        <li><b>填入技能</b>：选一个你在用的软件，把你会的（或想学的）技能点亮，1–3 级，越熟越高。</li>
+        <li><b>填入技能</b>：选一个你在用的软件，把你会的（或想学的）技能点亮，1–3 级，越熟越高（L1 会用 → L2 能独立交付 → L3 能带 / 能设计）。</li>
         <li><b>看见方向</b>：技能凑得越齐，外圈的方向就越亮——那是你够得着的路，到七成就点亮。</li>
         <li><b>补全路线</b>：点任一方向，右侧告诉你缺哪几块、先补什么；照着点就能走到。</li>
         <li><b>学什么、用什么</b>：点任一技能，右侧给出对应的工具、开源项目、课程与官方文档。</li>
-        <li><b>不知道往哪走</b>：点中间的「你」，说一句想去的地方，自动给出最匹配的方向和最短路径。</li>
+        <li><b>不知道往哪走</b>：点中间的「你」→ 先点「我现在能去哪」看已点亮技能排出的方向；或者写一句想去的地方，自动给出最匹配的方向和最短路径。</li>
         <li><b>更多可能</b>：顶栏「发现方向」里有 67 个方向，和 55 条技能 × 技能拼出来的合成公式。</li>
         <li><b>操作</b>：拖背景平移，滚轮缩放，<kbd>Tab</kbd> 搜索，<kbd>?</kbd> 帮助。</li>
       </ul>

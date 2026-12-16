@@ -390,9 +390,9 @@ const DATA = (() => {
       'JD 里 Python / PDG / USD 出镜率高', { python: 3, top: 2, hda: 1, lop: 2, engine: 1, 'ue-cpp': 1 }],
     ['animator', '角色动画师', '让角色动起来：动作、表演、镜头。',
       '动画岗看动画基础 + Control Rig / KineFX 的实操', { anim: 2, kinefx: 2, 'ue-controlrig': 1, 'ue-sequencer': 1, 'maya-anim': 2, apex: 1 }],
-    ['cfx-artist', '角色特效', '给角色穿衣服、长头发、解算布料。',
+    ['cfx-artist', '角色特效 CFX', '给角色穿衣服、长头发、解算布料。',
       'CFX 岗常要 Vellum + Groom + KineFX 角色流程', { cfx: 3, vellum: 2, hair: 2, apex: 1, python: 1, sop: 1 }],
-    ['motion', '动态图形', 'MoGraph + 一点 Houdini，广告动效的常见搭子。',
+    ['motion', '动态图形设计', 'MoGraph + 一点 Houdini，广告动效的常见搭子。',
       'Motion Design JD 里 MoGraph、C4D 动画、渲染器是硬通货', { 'c4d-mograph': 3, 'c4d-anim': 2, 'c4d-render': 1, cop: 1, sop: 1 }],
     ['editor', '剪辑师', '拿时间线讲故事的人：节奏、剪辑点、情绪。',
       '剪辑岗 JD 里 Premiere / DaVinci 至少会一个，还要懂叙事节奏', { 'pr-cut': 3, 'pr-audio': 1, 'pr-export': 1, 'dv-cut': 2, 'ae-comp': 1, 'ae-key': 1 }],
@@ -957,6 +957,106 @@ const DATA = (() => {
       dirs: ['aigc-director'] }
   ];
 
+  // ============================================================
+  // 能力词典（V5 理念）：跨行业的「能做什么」；offer = 能当主手艺时的叫法
+  // ============================================================
+  const abilities = [
+    { id: 'ab-fx', n: '特效', offer: '特效', g: '3d', d: '模拟、解算、程序化特效' },
+    { id: 'ab-rig', n: '绑定', offer: '绑定', g: '3d', d: '骨骼、蒙皮、控制器' },
+    { id: 'ab-proc', n: '程序化', offer: '程序化', g: '3d', d: '节点、参数、程序化建模' },
+    { id: 'ab-render', n: '渲染', offer: '渲染', g: '3d', d: '渲染器、材质、灯光' },
+    { id: 'ab-anim', n: '动画', offer: '动画', g: '3d', d: '角色 / 摄像机动画' },
+    { id: 'ab-3d', n: '三维', offer: '三维', g: '3d', d: '建模 / 三维制作' },
+    { id: 'ab-edit', n: '剪辑', offer: '剪辑', g: 'content', d: '时间线、节奏、成片' },
+    { id: 'ab-motion', n: '动效', offer: '动效', g: 'content', d: 'MG、关键帧、合成动画' },
+    { id: 'ab-comp', n: '合成', offer: '合成', g: 'content', d: '抠像、跟踪、多层合成' },
+    { id: 'ab-color', n: '调色', offer: '调色', g: 'content', d: '校色、风格' },
+    { id: 'ab-shoot', n: '拍摄', offer: '拍摄', g: 'content', d: '镜头、机位、构图' },
+    { id: 'ab-photo', n: '摄影', offer: '摄影', g: 'content', d: '人像 / 产品 / 活动' },
+    { id: 'ab-design', n: '设计', offer: '设计', g: 'content', d: '平面、海报、界面' },
+    { id: 'ab-draw', n: '手绘', offer: '插画', g: 'content', d: '手绘 / 板绘 / 草图' },
+    { id: 'ab-write', n: '写作', offer: '文案', g: 'content', d: '文案、脚本、长文' },
+    { id: 'ab-oncam', n: '出镜', g: 'content', d: '镜头前说话 / 口播' },
+    { id: 'ab-speak', n: '公开表达', g: 'content', d: '演讲、分享、直播' },
+    { id: 'ab-music', n: '音乐', offer: '编曲', g: 'content', d: '编曲 / 混音 / 配乐' },
+    { id: 'ab-aivideo', n: 'AI 视频', offer: 'AI 视频', g: 'ai', d: '文生 / 图生视频' },
+    { id: 'ab-aiimg', n: 'AI 图像', offer: 'AI 图像', g: 'ai', d: '出图 / LoRA / ControlNet' },
+    { id: 'ab-ai3d', n: 'AI 3D', offer: 'AI 3D', g: 'ai', d: '文 / 图生 3D' },
+    { id: 'ab-llm', n: 'LLM 应用', offer: 'LLM 应用', g: 'ai', d: 'RAG / 智能体 / 微调' },
+    { id: 'ab-code', n: '编程', offer: '开发', g: 'tech', d: '前端 / 后端 / 脚本' },
+    { id: 'ab-data', n: '数据分析', offer: '数据', g: 'tech', d: '指标、报表、分析' },
+    { id: 'ab-ai', n: 'AI 工具', g: 'tech', d: '用 AI 写、画、剪、写代码' },
+    { id: 'ab-auto', n: '自动化', g: 'tech', d: '脚本、批量、串流程' },
+    { id: 'ab-excel', n: '表格', g: 'tech', d: 'Excel / 飞书表格' },
+    { id: 'ab-drone', n: '飞行操控', g: 'tech', d: '无人机飞行' },
+    { id: 'ab-aerial', n: '航拍', offer: '航拍', g: 'tech', d: '航拍运镜、构图' },
+    { id: 'ab-teach', n: '讲课', offer: '辅导', g: 'teach', d: '课堂讲解、带学生' },
+    { id: 'ab-tutor', n: '一对一', offer: '家教', g: 'teach', d: '一对一辅导' },
+    { id: 'ab-sell', n: '谈客户', g: 'biz', d: '找客户、谈需求、成交' },
+    { id: 'ab-price', n: '报价', g: 'biz', d: '算成本、报价' },
+    { id: 'ab-brand', n: '个人品牌', g: 'biz', d: '让人记住你是谁' },
+    { id: 'ab-finance', n: '记账', g: 'biz', d: '收入支出、现金流' },
+    { id: 'ab-tax', n: '税务', g: 'biz', d: '发票、报税' },
+    { id: 'ab-contract', n: '合同', g: 'biz', d: '合同、定金、版权' },
+    { id: 'ab-pm', n: '项目管理', g: 'org', d: '拆任务、排期、交付' },
+    { id: 'ab-lead', n: '带团队', g: 'org', d: '招人、分工、带人' },
+    { id: 'ab-en', n: '英语', g: 'lang', d: '读写、沟通、接海外单' },
+    { id: 'ab-apparel', n: '服装', offer: '服装', g: 'life', d: '款式 / 制版 / 面料' },
+    { id: 'ab-acct', n: '会计', offer: '会计', g: 'biz', d: '记账、报表、税务' }
+  ];
+
+  // 软件 → 能力（技能默认继承；SK_AB 可对个别技能覆盖）
+  const AB_SW = {
+    houdini: ['ab-3d', 'ab-proc', 'ab-fx'], ue: ['ab-3d', 'ab-code'], blender: ['ab-3d'], c4d: ['ab-3d', 'ab-motion'],
+    maya: ['ab-3d', 'ab-anim'], substance: ['ab-3d'], nuke: ['ab-comp'], zbrush: ['ab-3d', 'ab-draw'],
+    redshift: ['ab-render'], octane: ['ab-render'], arnold: ['ab-render'], aivideo: ['ab-aivideo'], aiimg: ['ab-aiimg'],
+    ai3d: ['ab-ai3d'], aicoding: ['ab-code'], aillm: ['ab-llm'], aiflow: ['ab-ai', 'ab-auto'], aiaudio: ['ab-music'],
+    aiops: ['ab-pm'], pr: ['ab-edit'], ae: ['ab-motion', 'ab-comp'], davinci: ['ab-edit', 'ab-color'], capcut: ['ab-edit'],
+    ps: ['ab-design'], illustrator: ['ab-design', 'ab-draw'], figma: ['ab-design'], indesign: ['ab-design'],
+    media: ['ab-write'], finbase: ['ab-finance'], tax: ['ab-tax'], bizlegal: ['ab-contract'], mgmt: ['ab-pm'],
+    bizmkt: ['ab-sell', 'ab-price'], overseas: ['ab-en'], apparel: ['ab-apparel'], acct: ['ab-acct'], clo3d: ['ab-apparel', 'ab-3d']
+  };
+  const SK_AB = {
+    kinefx: ['ab-rig', 'ab-3d'], apex: ['ab-rig', 'ab-proc'], 'ue-controlrig': ['ab-rig'], 'maya-rig': ['ab-rig'],
+    cfx: ['ab-fx'], anim: ['ab-anim'], 'c4d-anim': ['ab-anim'], 'maya-anim': ['ab-anim'], 'ue-sequencer': ['ab-anim'],
+    karma: ['ab-render'], 'rs-render': ['ab-render'], 'oc-render': ['ab-render'], 'ar-render': ['ab-render'],
+    'ue-bp': ['ab-code', 'ab-3d'], 'ue-cpp': ['ab-code'], python: ['ab-code'], 'nuke-py': ['ab-code'], 'c4d-xpresso': ['ab-code']
+  };
+
+  // 技能 → 能力 反向索引（app.js 用它算能力等级）
+  const abSkills = {};
+  skills.forEach(function (s) {
+    var arr = (SK_AB[s.id] || AB_SW[s.sw] || []).slice();
+    if (/python|脚本|表达式|script/i.test(s.name + ' ' + s.desc) && arr.indexOf('ab-code') < 0) arr.push('ab-code');
+    if (arr.length) s.ab = arr;
+    arr.forEach(function (a) { (abSkills[a] = abSkills[a] || []).push(s.id); });
+  });
+
+  // 组合句式（V5）：能力 × 变现方式
+  const comboModes = [
+    { id: 'gig', label: '接单', suffix: '接单', mlv: 2, boosts: ['ab-sell', 'ab-price'],
+      what: '把 {offer} 直接卖给客户，按单收钱。', income: '按单 / 按天结算，旱涝不均', risks: ['客户压价', '回款拖延', '淡季'] },
+    { id: 'content', label: '内容', suffix: '内容号', mlv: 1, boosts: ['ab-oncam', 'ab-write', 'ab-edit'],
+      what: '把 {offer} 的过程做成内容，靠流量和商单。', income: '流量分成 + 商单，起号期收入接近 0', risks: ['起号慢', '平台规则', '更新压力'] },
+    { id: 'course', label: '开课', suffix: '课', mlv: 2, boosts: ['ab-teach', 'ab-speak', 'ab-write'],
+      what: '把 {offer} 的经验做成课、训练营或付费群。', income: '录一次课、卖很多次；靠信任', risks: ['卖不动', '退费口碑', '被盗录'] },
+    { id: 'asset', label: '模板', suffix: '模板', mlv: 2, boosts: ['ab-design', 'ab-ai', 'ab-auto'],
+      what: '把 {offer} 的做法做成模板、预设或素材包。', income: '做一次卖多次，平台抽成', risks: ['同质化', '被搬运', '低价竞争'] },
+    { id: 'consult', label: '顾问', suffix: '顾问', mlv: 3, boosts: ['ab-speak', 'ab-pm', 'ab-contract'],
+      what: '用 {offer} 的经验给团队或公司做顾问。', income: '按小时 / 项目计费，吃口碑', risks: ['交付非标', '责任风险', '靠人脉'] },
+    { id: 'oversea', label: '出海', suffix: '出海', mlv: 2, boosts: ['ab-en'],
+      what: '通过海外平台，把 {offer} 卖出国境。', income: '客单价更高，但收款、语言是门槛', risks: ['语言', '收款', '时区'] },
+    { id: 'studio', label: '工作室', suffix: '工作室', mlv: 3, boosts: ['ab-lead', 'ab-pm', 'ab-brand'],
+      what: '把 {offer} 做成一个小工作室，带人做。', income: '团队产能，但先得养得起人', risks: ['发工资', '管理成本', '订单不稳'] }
+  ];
+
+  const conditions = {
+    time: { label: '每周时间', opts: [{ id: 'low', n: '≤5h' }, { id: 'mid', n: '5–20h' }, { id: 'high', n: '20h+' }] },
+    money: { label: '启动资金', opts: [{ id: '0', n: '0' }, { id: 'low', n: '≤1万' }, { id: 'high', n: '1万+' }] },
+    market: { label: '市场', opts: [{ id: 'local', n: '本地' }, { id: 'cn', n: '国内' }, { id: 'abroad', n: '海外' }] },
+    face: { label: '出镜', opts: [{ id: 'yes', n: '愿意' }, { id: 'no', n: '不露脸' }] }
+  };
+
   return {
     meta,
     software: software.map(([id, m, name, blurb, color]) => ({ id, meta: m, name, blurb, color })),
@@ -968,6 +1068,10 @@ const DATA = (() => {
     res,
     docs,
     people,
+    abilities,
+    abSkills,
+    comboModes,
+    conditions,
     UNLOCK: 0.7,   // 覆盖率 ≥ 70% 算点亮这个方向
     NEAR: 0.22,    // ≥ 22% 雾开始散，名字显形
   };

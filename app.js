@@ -8,8 +8,9 @@
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
 
-  var SK = {}, SW = {}, DIR = {}, META = {};
+  var SK = {}, SW = {}, DIR = {}, META = {}, ABID = {};
   D.skills.forEach(function (s) { SK[s.id] = s; });
+  D.abilities.forEach(function (a) { ABID[a.id] = a; });
   D.software.forEach(function (s) { SW[s.id] = s; });
   D.meta.forEach(function (m) { META[m.id] = m; });
   D.directions.forEach(function (d) { DIR[d.id] = d; });
@@ -18,7 +19,7 @@
   // state
   // ============================================================
   var SAVE_KEY = "kx-star-v1";
-  function defaults() { return { meta: '3d', added: [], lv: {}, focus: null, goal: null, sound: true, intro: false }; }
+  function defaults() { return { meta: '3d', added: [], lv: {}, focus: null, goal: null, sound: true, intro: false, cond: { time: 'mid', money: '0', market: 'cn', face: 'yes' } }; }
 
   function load() {
     try {
@@ -33,6 +34,7 @@
       if (!META[s.meta]) s.meta = '3d';
       if (!s.goal || !DIR[s.goal]) s.goal = null;
       if (typeof s.sound !== 'boolean') s.sound = true;
+      if (!s.cond) s.cond = { time: 'mid', money: '0', market: 'cn', face: 'yes' };
       return s;
     } catch (e) { return defaults(); }
   }
@@ -51,7 +53,7 @@
   // ============================================================
   // geometry
   // ============================================================
-  var HUB_R = 128, DIR_R = 670;
+  var HUB_R = 128, DIR_R = 610, DIR_RINGS = [470, 610, 740];
   var ROW_U0 = 46, ROW_DU = 30, COL_V = 62;
   var FAN_CAPS = [4, 5, 5, 5, 4, 3, 3, 3, 3, 3];
   var DIR_C = 116.24;
@@ -100,6 +102,36 @@
     return Math.ceil(42 + nw + cw) + 10;
   }
 
+  var comboList = [], comboByKey = {};
+  function abilityLv(abId) {
+    var ids = D.abSkills[abId] || [], m = 0;
+    for (var i = 0; i < ids.length; i++) { var v = state.lv[ids[i]] || 0; if (v > m) m = v; }
+    return m;
+  }
+  function buildCombos() {
+    var out = [], cond = state.cond || {};
+    D.abilities.forEach(function (ab) {
+      if (!ab.offer) return;
+      var L = abilityLv(ab.id);
+      if (!L) return;
+      D.comboModes.forEach(function (m) {
+        if (m.id === 'oversea' && cond.market !== 'abroad') return;
+        var bN = 0, bH = 0;
+        m.boosts.forEach(function (id) { bN++; if (abilityLv(id) >= 1) bH++; });
+        var mc = Math.min(L, m.mlv) / m.mlv;
+        var bc = bN ? bH / bN : 1;
+        var sc = mc * 0.55 + bc * 0.35 + 0.10;
+        if (m.id === 'studio' && (cond.time === 'low' || cond.money === '0')) sc *= 0.55;
+        if (m.id === 'content' && cond.face === 'no' && !(abilityLv('ab-write') > 0)) sc *= 0.8;
+        if (m.id === 'oversea') sc += 0.12;
+        if (sc < 0.30) return;
+        out.push({ key: ab.id + '|' + m.id, ab: ab, m: m, L: L, score: sc, pct: Math.round(sc * 100), name: ab.offer + m.suffix });
+      });
+    });
+    out.sort(function (x, y) { return y.score - x.score; });
+    return out;
+  }
+
   function computeLayout() {
     layout = {};
     var focus = state.focus;
@@ -138,9 +170,22 @@
         x += it[1] + gapX;
       });
     });
-    D.directions.forEach(function (d) {
-      var a = d.angle * Math.PI / 180;
-      layout[d.id] = { x: Math.cos(a) * DIR_R, y: Math.sin(a) * DIR_R };
+    // 出路 = 岗位方向 + 能力组合：自适应排布 —— 每个节点按自己标签宽度占角度，一圈塞不下自动开下一圈
+    var exits = [];
+    D.directions.forEach(function (d) { exits.push({ id: d.id, label: d.name }); });
+    comboList.forEach(function (c) { exits.push({ id: c.key, label: c.name }); });
+    var RINGS = [470, 610, 740, 870, 1000, 1130];
+    var GAPX = 18;
+    var ri = 0, ang = -Math.PI / 2, began = ang;
+    var LABFONT = '10px "Inter","Segoe UI","PingFang SC","微软雅黑",system-ui,sans-serif';
+    exits.forEach(function (ex) {
+      var w = Math.max(textWf(ex.label, LABFONT) + 4, 34) + GAPX;
+      var R = RINGS[ri] || RINGS[RINGS.length - 1];
+      var th = w / R;
+      if (ang + th > began + Math.PI * 2 && ri < RINGS.length - 1) { ri++; ang = began; R = RINGS[ri]; th = w / R; }
+      var mid = ang + th / 2;
+      layout[ex.id] = { x: Math.cos(mid) * R, y: Math.sin(mid) * R };
+      ang += th;
     });
   }
 
@@ -154,6 +199,7 @@
   var swListEl = $('#swList'), metaListEl = $('#metaList');
   var palEl = $('#palette'), palInput = $('#palInput'), palResults = $('#palResults');
   var welcomeEl = $('#welcome'), helpEl = $('#help');
+  var firstHintEl = $('#firstHint');
   var view = { x: 0, y: 0, k: 1 };
   var viewAnim = null;
   var userMoved = false;
@@ -183,6 +229,7 @@
       y0 = Math.min(y0, p.y - pad); y1 = Math.max(y1, p.y + pad);
     }
     D.directions.forEach(function (d) { add(layout[d.id], 32); });
+    comboList.forEach(function (c) { add(layout[c.key], 40); });
     add({ x: 0, y: 0 }, 46);
     state.added.forEach(function (sw) {
       add(layout[sw], 86);
@@ -311,7 +358,7 @@
   function paintMeta() {
     var html = '';
     D.meta.forEach(function (m) {
-      html += '<button class="meta-btn' + (state.meta === m.id ? ' on' : '') + '" data-meta="' + m.id + '" style="--mc:' + m.color + '">' +
+      html += '<button class="meta-btn' + (state.meta === m.id ? ' on' : '') + '" data-meta="' + m.id + '" title="' + esc(m.name + ' — ' + m.sub) + '" style="--mc:' + m.color + '">' +
         '<span class="mn">' + esc(m.name) + '</span><span class="ms">' + esc(m.sub) + '</span></button>';
     });
     metaListEl.innerHTML = html;
@@ -322,7 +369,7 @@
     var html = '';
     D.software.filter(function (s) { return s.meta === state.meta; }).forEach(function (s) {
       var added = state.added.indexOf(s.id) >= 0;
-      html += '<button class="sw-item' + (added ? ' added' : '') + '" data-sw="' + s.id + '" style="--c:' + s.color + '">' +
+      html += '<button class="sw-item' + (added ? ' added' : '') + '" data-sw="' + s.id + '" title="' + esc(s.blurb) + '" style="--c:' + s.color + '">' +
         '<span class="sw-dot"></span><span class="sw-name">' + esc(s.name) + '</span>' +
         (added ? '<span class="sw-n">' + D.bySw[s.id].length + '</span>' : '<span class="sw-add">＋ 接入</span>') +
         '</button>';
@@ -341,7 +388,7 @@
   // ============================================================
   // node elements
   // ============================================================
-  var dirEls = new Map(), skEls = new Map(), hubEls = new Map();
+  var dirEls = new Map(), skEls = new Map(), hubEls = new Map(), comboEls = new Map();
 
   function renderDirectionNodes() {
     var html = '';
@@ -391,6 +438,55 @@
     }
   }
 
+  function renderComboNodes() {
+    comboEls.forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
+    comboEls.clear();
+    comboList.forEach(function (c) {
+      var b = document.createElement('button');
+      b.className = 'node cnode';
+      b.dataset.combo = c.key;
+      b.innerHTML = '<span class="c-wrap"><span class="c-mark">⚡</span><span class="c-label">' + esc(c.name) + '</span></span>';
+      nodesEl.appendChild(b);
+      comboEls.set(c.key, b);
+    });
+  }
+  function refreshCombos() {
+    var all = buildCombos(), out = [], perAb = {}, perMode = {};
+    for (var i = 0; i < all.length && out.length < 10; i++) {
+      var c = all[i];
+      var a = perAb[c.ab.id] || 0, m = perMode[c.m.id] || 0;
+      if (a >= 2 || m >= 3) continue;
+      perAb[c.ab.id] = a + 1; perMode[c.m.id] = m + 1;
+      out.push(c);
+    }
+    comboList = out;
+    comboByKey = {};
+    comboList.forEach(function (c) { comboByKey[c.key] = c; });
+    renderComboNodes();
+  }
+  function renderCondList() {
+    var box = document.getElementById('condList'); if (!box) return;
+    var html = '';
+    Object.keys(D.conditions).forEach(function (k) {
+      var def = D.conditions[k];
+      html += '<div class="cond-row"><span class="cond-k">' + esc(def.label) + '</span><span class="cond-opts">';
+      def.opts.forEach(function (o) {
+        html += '<button type="button" class="co' + (state.cond[k] === o.id ? ' on' : '') + '" data-ck="' + k + '" data-cv="' + o.id + '">' + esc(o.n) + '</button>';
+      });
+      html += '</span></div>';
+    });
+    box.innerHTML = html;
+  }
+
+  var condListEl = document.getElementById('condList');
+  if (condListEl) condListEl.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.co') : null;
+    if (!b || !b.dataset.ck) return;
+    state.cond[b.dataset.ck] = b.dataset.cv;
+    save();
+    afterStateChange();
+  });
+
   function createCore() {
     var c = document.createElement('div');
     c.className = 'core';
@@ -402,6 +498,7 @@
   }
 
   function applyLayout() {
+    comboEls.forEach(function (el, id) { var p = layout[id]; if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; } });
     dirEls.forEach(function (el, id) { var p = layout[id]; if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; } });
     hubEls.forEach(function (el, id) { var p = layout[id]; if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; } });
     skEls.forEach(function (el, id) { var p = layout[id]; if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; } });
@@ -969,6 +1066,7 @@
   var inspectorId = null;
   var inspectorSkill = null;
   var inspectorSelf = false;
+  var inspectorCombo = null;
 
   function linkLabel(url) {
     if (/x\.com|twitter\.com/.test(url)) return 'X ↗';
@@ -985,6 +1083,7 @@
     inspectorId = id;
     inspectorSkill = null;
     inspectorSelf = false;
+    inspectorCombo = null;
     state.goal = id;
     inspectorEl.classList.add('open');
     afterStateChange();
@@ -995,13 +1094,69 @@
     inspectorId = null;
     inspectorSkill = null;
     inspectorSelf = false;
+    inspectorCombo = null;
     if (state.goal) state.goal = null;
     inspectorEl.classList.remove('open');
     afterStateChange();
     save();
   }
 
+  function openCombo(key) {
+    inspectorCombo = key;
+    inspectorId = null;
+    inspectorSkill = null;
+    inspectorSelf = false;
+    inspectorEl.classList.add('open');
+    paintInspector();
+    save();
+  }
+
+  function comboTip(key) {
+    var c = comboByKey[key]; if (!c) return '';
+    return '<div class="tt-k">能力组合 · ' + c.pct + '%</div>' +
+      '<div class="tt-t">' + esc(c.name) + '<span class="tt-lv">' + esc(c.m.label) + '</span></div>' +
+      '<div class="tt-d">' + esc(c.m.what.replace('{offer}', c.ab.offer)) + '</div>' +
+      '<div class="tt-sec">点一下：缺什么 · 怎么补 · 坑与收入</div>';
+  }
+
+  function paintComboInspector() {
+    var c = comboByKey[inspectorCombo];
+    if (!c) { inspectorCombo = null; return; }
+    var ab = c.ab, m = c.m;
+    var needs = [{ id: ab.id, need: m.mlv, have: c.L, main: true }];
+    m.boosts.forEach(function (id) { needs.push({ id: id, need: 1, have: abilityLv(id) }); });
+    var gaps = needs.filter(function (n) { return n.have < n.need; });
+    var html = '';
+    html += '<div class="ins-top"><span class="ins-kicker">组合 · 能力 × 句式</span><button class="ins-x" type="button" aria-label="关闭">×</button></div>';
+    html += '<div class="ins-title">' + esc(c.name) + '</div>';
+    html += '<div class="ins-match"><b>' + c.pct + '%</b><span>' + esc(m.label) + ' · 能力组合</span></div>';
+    html += '<p class="ins-blurb">' + esc(m.what.replace('{offer}', ab.offer)) + '</p>';
+    html += '<div class="ins-sub">能力槽位</div><div class="ins-reqs">';
+    needs.forEach(function (n) {
+      var A = ABID[n.id];
+      html += '<div class="ireq' + (n.have >= n.need ? ' ok' : '') + '"><span class="ireq-n">' + (n.have >= n.need ? '✓ ' : '') + esc(A.n) + '</span><span class="ireq-r"><em>' + Math.min(n.have, n.need) + '/' + n.need + '</em></span></div>';
+    });
+    html += '</div>';
+    if (gaps.length) {
+      html += '<div class="ins-sub">怎么补</div><div class="cb-gaps">';
+      gaps.forEach(function (n) {
+        var A = ABID[n.id];
+        var sk = (D.abSkills[n.id] || []).slice(0, 4).map(function (id) { return SK[id] ? SK[id].name : id; }).join(' · ');
+        html += '<div class="cb-gap"><b>' + esc(A.n) + '</b> 差 ' + (n.need - n.have) + ' 级 <span>' + (sk ? '去点亮：' + esc(sk) + '…' : '词典里还没有对应的具体技能（先空着）') + '</span></div>';
+      });
+      html += '</div>';
+    } else {
+      html += '<div class="ins-sub">怎么补</div><p class="ins-blurb">没有硬缺口——用现在会的就能开张。</p>';
+    }
+    html += '<div class="ins-sub">坑与收入</div><div class="cb-gaps">';
+    html += '<div class="cb-gap"><b>收入形态</b> ' + esc(m.income) + '</div>';
+    html += '<div class="cb-risks">' + (m.risks || []).map(function (r) { return '<span class="cb-risk">' + esc(r) + '</span>'; }).join('') + '</div>';
+    html += '</div>';
+    inspectorEl.innerHTML = html;
+  }
+
   function paintInspector() {
+    if (inspectorCombo) { paintComboInspector(); return; }
     if (inspectorSelf) { paintSelfInspector(); return; }
     if (inspectorSkill) { paintSkillInspector(); return; }
     if (!inspectorId) return;
@@ -1087,6 +1242,8 @@
     save();
   }
 
+  var LV_MEAN = ['', '会用 — 照教程能做出来', '能独立交付 — 能接活 / 从 0 做完', '能带 / 能设计 — 能定流程、能教人'];
+
   function paintSkillInspector() {
     var id = inspectorSkill;
     var s = SK[id]; if (!s) return;
@@ -1097,6 +1254,9 @@
     var html = '<div class="ins-top"><span class="ins-kicker">技能 · ' + esc(sw.name) + '</span><button class="ins-x" type="button" aria-label="关闭">×</button></div>';
     html += '<div class="ins-title">' + esc(s.name) + '</div>';
     html += '<div class="ins-match"><b>' + cur + ' / 3</b><span>' + esc(s.desc) + '</span></div>';
+    html += '<div class="lv-defs">' + [1, 2, 3].map(function (i) {
+      return '<div class="lv-def' + (i === cur ? ' on' : '') + '"><b>L' + i + '</b>' + esc(LV_MEAN[i]) + '</div>';
+    }).join('') + '</div>';
     var rel = D.directions.filter(function (d) { return d.req[id]; });
     if (rel.length) {
       html += '<div class="ins-sub">关联方向</div><div class="ins-reqs">';
@@ -1118,10 +1278,7 @@
     if (!rs.tools && !rs.oss && !rs.learn) {
       html += '<div class="ins-sub">资源</div><div class="res-empty">这个技能还没挂资源；可以到 B 站 / YouTube / 官方文档搜。</div>';
     }
-    html += '<div class="res-links">';
-    if (docUrl) html += '<a class="res-link" href="' + esc(docUrl) + '" target="_blank" rel="noreferrer">官方文档 ↗</a>';
-    html += '<a class="res-link" href="https://www.bing.com/search?q=' + encodeURIComponent(s.name + ' 教程') + '" target="_blank" rel="noreferrer">搜「' + esc(s.name) + ' 教程」↗</a>';
-    html += '</div>';
+    if (docUrl) html += '<div class="res-links"><a class="res-link" href="' + esc(docUrl) + '" target="_blank" rel="noreferrer">官方文档 ↗</a></div>';
     inspectorEl.innerHTML = html;
   }
 
@@ -1194,6 +1351,28 @@
     out.sort(function (a, b) { return b.score - a.score; });
     return out.slice(0, limit || 5);
   }
+  function goalDirCard(d) {
+    var inf = dirInfo[d.id];
+    var rt = routeInfo(d);
+    var steps = rt.steps.slice(0, rt.unlockAt >= 0 ? rt.unlockAt + 1 : Math.min(rt.steps.length, 4));
+    var pathTxt = steps.map(function (st) {
+      return st.kind === 'addsw' ? ('接入 ' + SW[st.id].name) : (SK[st.id].name + (st.add > 1 ? ' ×' + st.add : ''));
+    }).join(' → ');
+    var stTxt = inf.st === 'unlocked' ? '已点亮' : ('当前 ' + Math.round(inf.cov * 100) + '% · 还差 ' + rt.needUnits + ' 级');
+    return '<div class="gs-hit">' +
+      '<div class="gs-hit-top"><b>' + esc(d.name) + '</b><span>' + stTxt + '</span></div>' +
+      '<div class="gs-hit-path">' + (pathTxt ? esc(pathTxt) : '✓ 已满足') + '</div>' +
+      '<button type="button" class="gs-open" data-goal-dir="' + d.id + '">打开补全路线 →</button>' +
+      '</div>';
+  }
+  function goalSynCard(s) {
+    var met = 0, miss = [];
+    s.need.forEach(function (c) { if (condMet(c)) met++; else miss.push(c.label); });
+    return '<div class="gs-hit">' +
+      '<div class="gs-hit-top"><b>' + esc(s.name) + '</b><span>合成公式 · ' + met + '/' + s.need.length + '</span></div>' +
+      '<div class="gs-hit-path">' + (miss.length ? ('还差：' + esc(miss.join('、'))) : '✓ 已达成：' + esc(s.blurb || '')) + '</div>' +
+      '</div>';
+  }
   function doFindGoal(raw) {
     var box = document.getElementById('goalResult');
     if (!box) return;
@@ -1206,31 +1385,26 @@
     }
     var html = '';
     hits.forEach(function (h) {
-      if (h.kind === 'dir') {
-        var d = DIR[h.id], inf = dirInfo[h.id];
-        var rt = routeInfo(d);
-        var steps = rt.steps.slice(0, rt.unlockAt >= 0 ? rt.unlockAt + 1 : Math.min(rt.steps.length, 4));
-        var pathTxt = steps.map(function (st) {
-          return st.kind === 'addsw' ? ('接入 ' + SW[st.id].name) : (SK[st.id].name + (st.add > 1 ? ' ×' + st.add : ''));
-        }).join(' → ');
-        var stTxt = inf.st === 'unlocked' ? '已点亮' : ('当前 ' + Math.round(inf.cov * 100) + '% · 还差 ' + rt.needUnits + ' 级');
-        html += '<div class="gs-hit">' +
-          '<div class="gs-hit-top"><b>' + esc(d.name) + '</b><span>' + stTxt + '</span></div>' +
-          '<div class="gs-hit-path">' + (pathTxt ? esc(pathTxt) : '✓ 已满足') + '</div>' +
-          '<button type="button" class="gs-open" data-goal-dir="' + d.id + '">打开补全路线 →</button>' +
-          '</div>';
-      } else {
+      if (h.kind === 'dir') { if (DIR[h.id]) html += goalDirCard(DIR[h.id]); }
+      else {
         var s = null;
         D.synth.forEach(function (x) { if (x.id === h.id) s = x; });
-        if (!s) return;
-        var met = 0, miss = [];
-        s.need.forEach(function (c) { if (condMet(c)) met++; else miss.push(c.label); });
-        html += '<div class="gs-hit">' +
-          '<div class="gs-hit-top"><b>' + esc(s.name) + '</b><span>合成公式 · ' + met + '/' + s.need.length + '</span></div>' +
-          '<div class="gs-hit-path">' + (miss.length ? ('还差：' + esc(miss.join('、'))) : '✓ 已达成：' + esc(s.blurb || '')) + '</div>' +
-          '</div>';
+        if (s) html += goalSynCard(s);
       }
     });
+    box.innerHTML = html;
+  }
+  // 不知道往哪走？按已点亮的技能给覆盖率最高的几个方向
+  function doFindWhereICanGo() {
+    var box = document.getElementById('goalResult');
+    if (!box) return;
+    var lit = 0, k;
+    for (k in state.lv) if (state.lv[k] > 0) lit++;
+    if (!lit) { box.innerHTML = '<div class="gs-empty">还没点亮技能。先在左边接入一个软件、点亮你会的那几个模块，再回来点这里。</div>'; return; }
+    var arr = D.directions.slice().filter(function (d) { return dirInfo[d.id]; })
+      .sort(function (a, b) { return dirInfo[b.id].cov - dirInfo[a.id].cov; }).slice(0, 6);
+    var html = '<div class="gs-empty">按你已点亮的 ' + lit + ' 个技能排出来的：</div>';
+    arr.forEach(function (d) { html += goalDirCard(d); });
     box.innerHTML = html;
   }
   function runGoalInput(val) {
@@ -1246,8 +1420,10 @@
     D.directions.forEach(function (d) { if (dirInfo[d.id] && dirInfo[d.id].st === 'unlocked') found++; });
     var html = '<div class="ins-top"><span class="ins-kicker">你</span><button class="ins-x" type="button" aria-label="关闭">×</button></div>';
     html += '<div class="ins-title">你想去哪？</div>';
-    html += '<p class="gs-lede">写一句目标。我们按你点亮的技能，把最短路径找出来。</p>';
+    html += '<p class="gs-lede">两条路：没想好就先看看「我现在能去哪」；有想去的地方，就写一句目标。</p>';
     html += '<div class="gs-now">已点亮 ' + lit + ' 个技能 · 发现 ' + found + ' / ' + D.directions.length + ' 个方向</div>';
+    html += '<button type="button" class="gs-where" id="goalWhere">① 我现在能去哪？ →</button>';
+    html += '<div class="gs-or">或者，写下你想去的地方</div>';
     html += '<textarea id="goalInput" class="gs-input" placeholder="例如：半年内接到第一单海外剪辑 / 转行做 AI 视频 / 开一家一人公司">' + esc(g) + '</textarea>';
     html += '<div class="gs-chips">' + ['海外接单', 'AI 视频', '绑定师', '自媒体', '一人公司', '3D 特效'].map(function (x) { return '<button type="button" class="gs-chip" data-q="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>';
     html += '<button type="button" class="gs-go" id="goalGo">帮我找路径 →</button>';
@@ -1274,6 +1450,7 @@
       runGoalInput(q);
       return;
     }
+    if (t.closest('#goalWhere')) { doFindWhereICanGo(); return; }
     if (t.closest('#goalGo')) {
       var in2 = document.getElementById('goalInput');
       runGoalInput(in2 ? in2.value : '');
@@ -1380,6 +1557,29 @@
   // ============================================================
   // state change pipeline
   // ============================================================
+  // 首屏：一个技能都没点亮时，方向全藏着，只留一行暗字；第一次点亮后按匹配度渐次浮现
+  var hasRevealedOnce = false;
+  function updateFirstGate() {
+    var empty = Object.keys(state.lv).length === 0;
+    stage.classList.toggle('empty-lv', empty);
+    if (firstHintEl) firstHintEl.classList.toggle('show', empty);
+    if (empty) { hasRevealedOnce = false; return; }
+    if (hasRevealedOnce) return;
+    hasRevealedOnce = true;
+    var order = D.directions.slice().sort(function (a, b) {
+      return ((dirInfo[b.id] && dirInfo[b.id].cov) || 0) - ((dirInfo[a.id] && dirInfo[a.id].cov) || 0);
+    });
+    order.forEach(function (d, i) {
+      var el = dirEls.get(d.id);
+      if (el) el.style.transitionDelay = Math.min(1100, i * 20) + 'ms';
+    });
+    void stage.offsetWidth;
+    stage.classList.remove('empty-lv');
+    setTimeout(function () {
+      order.forEach(function (d) { var el = dirEls.get(d.id); if (el) el.style.transitionDelay = ''; });
+    }, 2600);
+  }
+
   function afterStateChange(init) {
     var next = recompute();
     var newly = [];
@@ -1390,7 +1590,12 @@
       });
     }
     dirInfo = next;
+    refreshCombos();
+    computeLayout();
+    applyLayout();
     paintDirs();
+    renderCondList();
+    updateFirstGate();
     paintGoal();
     renderLinks();
     updateHint();
@@ -1398,7 +1603,7 @@
     updateStats();
     checkSynth(init);
     paintHubs();
-    if (inspectorId || inspectorSkill || inspectorSelf) paintInspector();
+    if (inspectorId || inspectorSkill || inspectorSelf || inspectorCombo) paintInspector();
     if (codexOpen) paintCodex();
     save();
     newly.forEach(enqueueDiscovery);
@@ -1560,6 +1765,8 @@
       openSkill(id);
     } else if (n.dataset.dir) {
       openInspector(n.dataset.dir);
+    } else if (n.dataset.combo) {
+      openCombo(n.dataset.combo);
     } else if (n.dataset.sw) {
       if (state.focus === n.dataset.sw) focusHub(n.dataset.sw);
       else { setFocus(n.dataset.sw); fitView(true); userMoved = false; }
@@ -1583,6 +1790,7 @@
     tipFor = n;
     if (n.dataset.skill) { hoverSkill(n.dataset.skill); tipShow(skillTip(n.dataset.skill), e); }
     else if (n.dataset.dir) { hoverDir(n.dataset.dir); tipShow(dirTip(n.dataset.dir), e); }
+    else if (n.dataset.combo) { tipShow(comboTip(n.dataset.combo), e); }
     else if (n.dataset.sw) {
       var sw = SW[n.dataset.sw];
       tipShow('<div class="tt-k">软件</div><div class="tt-t">' + esc(sw.name) + '<span class="tt-lv">' + D.bySw[sw.id].length + ' 个模块</span></div><div class="tt-d">' + esc(sw.blurb) + '</div><div class="tt-sec">点一下展开这个软件的模块</div>', e);
@@ -1614,7 +1822,7 @@
     drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
     try { stage.setPointerCapture(e.pointerId); } catch (er) {}
     stage.classList.add('dragging');
-    if (inspectorId || inspectorSkill || inspectorSelf) closeInspector();
+    if (inspectorId || inspectorSkill || inspectorSelf || inspectorCombo) closeInspector();
     if (codexOpen) toggleCodex(false);
   });
   stage.addEventListener('pointermove', function (e) {
@@ -1849,7 +2057,7 @@
     }
     if (e.key === 'Escape') {
       if (palEl.classList.contains('open')) closePalette();
-      else if (inspectorId || inspectorSkill || inspectorSelf) closeInspector();
+      else if (inspectorId || inspectorSkill || inspectorSelf || inspectorCombo) closeInspector();
       else if (codexOpen) toggleCodex(false);
       else if (helpEl.classList.contains('open')) helpEl.classList.remove('open');
       return;
@@ -1898,6 +2106,7 @@
 
     buildRoute();
     dirInfo = {};
+    hasRevealedOnce = Object.keys(state.lv).length > 0;
     afterStateChange(true);   // sets dirInfo & all derived UI
     if (state.goal && DIR[state.goal]) {
       inspectorId = state.goal;
