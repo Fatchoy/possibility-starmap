@@ -165,7 +165,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;
   opacity:0;transition:stroke-dashoffset .7s var(--ease-out),opacity .4s,stroke .4s}
 .d-q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;
   color:rgba(255,255,255,.18);font-variant-numeric:tabular-nums}
-.d-label{font-size:10px;color:var(--dim);white-space:nowrap;opacity:0;letter-spacing:.02em;transition:opacity .35s,color .3s}
+.d-label{font-size:9px;color:var(--dim);white-space:nowrap;opacity:0;letter-spacing:.01em;transition:opacity .35s,color .3s}
 .dir.d-fog .d-label{opacity:.34;color:var(--dim2)}
 .dir.d-fog .d-prog{opacity:.18}
 .dir.d-fog .d-track{stroke:rgba(255,255,255,.06)}
