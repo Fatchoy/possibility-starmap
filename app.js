@@ -19,7 +19,7 @@
   // state
   // ============================================================
   var SAVE_KEY = "kx-star-v1";
-  function defaults() { return { meta: '3d', added: [], lv: {}, focus: null, goal: null, sound: true, intro: false, cond: { time: 'mid', money: '0', market: 'cn', face: 'yes' } }; }
+  function defaults() { return { meta: '3d', added: [], lv: {}, focus: null, goal: null, sound: true, intro: false, cond: { time: 'mid', money: '0', market: 'cn', face: 'yes' }, partner: null }; }
 
   function load() {
     try {
@@ -38,7 +38,19 @@
       return s;
     } catch (e) { return defaults(); }
   }
+  function b64uEnc(s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function b64uDec(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); }
   var state = load();
+  (function () {
+    try {
+      var m = location.hash.match(/[#&]p=1\.([A-Za-z0-9_-]+)/);
+      if (m) {
+        var o = JSON.parse(b64uDec(m[1]));
+        if (o && o.lv) state.partner = { n: String(o.n || '朋友'), lv: o.lv, c: o.c || null };
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    } catch (e) {}
+  })();
   var saveTimer = 0;
   function save() {
     clearTimeout(saveTimer);
@@ -103,26 +115,28 @@
   }
 
   var comboList = [], comboByKey = {};
-  function abilityLv(abId) {
+  function abilityLvOf(lv, abId) {
     var ids = D.abSkills[abId] || [], m = 0;
-    for (var i = 0; i < ids.length; i++) { var v = state.lv[ids[i]] || 0; if (v > m) m = v; }
+    for (var i = 0; i < ids.length; i++) { var v = lv[ids[i]] || 0; if (v > m) m = v; }
     return m;
   }
-  function buildCombos() {
-    var out = [], cond = state.cond || {};
+  function abilityLv(abId) { return abilityLvOf(state.lv, abId); }
+  function buildCombosFor(lv, cond) {
+    var out = [];
+    cond = cond || state.cond || {};
     D.abilities.forEach(function (ab) {
       if (!ab.offer) return;
-      var L = abilityLv(ab.id);
+      var L = abilityLvOf(lv, ab.id);
       if (!L) return;
       D.comboModes.forEach(function (m) {
         if (m.id === 'oversea' && cond.market !== 'abroad') return;
         var bN = 0, bH = 0;
-        m.boosts.forEach(function (id) { bN++; if (abilityLv(id) >= 1) bH++; });
+        m.boosts.forEach(function (id) { bN++; if (abilityLvOf(lv, id) >= 1) bH++; });
         var mc = Math.min(L, m.mlv) / m.mlv;
         var bc = bN ? bH / bN : 1;
         var sc = mc * 0.55 + bc * 0.35 + 0.10;
         if (m.id === 'studio' && (cond.time === 'low' || cond.money === '0')) sc *= 0.55;
-        if (m.id === 'content' && cond.face === 'no' && !(abilityLv('ab-write') > 0)) sc *= 0.8;
+        if (m.id === 'content' && cond.face === 'no' && !(abilityLvOf(lv, 'ab-write') > 0)) sc *= 0.8;
         if (m.id === 'oversea') sc += 0.12;
         if (sc < 0.30) return;
         out.push({ key: ab.id + '|' + m.id, ab: ab, m: m, L: L, score: sc, pct: Math.round(sc * 100), name: ab.offer + m.suffix });
@@ -131,6 +145,7 @@
     out.sort(function (x, y) { return y.score - x.score; });
     return out;
   }
+  function buildCombos() { return buildCombosFor(state.lv, state.cond); }
 
   function computeLayout() {
     layout = {};
@@ -450,8 +465,35 @@
       comboEls.set(c.key, b);
     });
   }
+  var sparkCount = 0;
+  function partnerLvMap() {
+    var p = state.partner; if (!p || !p.lv) return null;
+    var m = {}, k;
+    for (k in state.lv) m[k] = state.lv[k];
+    for (k in p.lv) { var v = p.lv[k] || 0; if (v > (m[k] || 0)) m[k] = v; }
+    return m;
+  }
+  function partnerCond() {
+    var a = state.cond || {}, b = (state.partner && state.partner.c) || {};
+    var tr = { time: { low: 0, mid: 1, high: 2 }, money: { '0': 0, low: 1, high: 2 } };
+    function pick(k) { return (tr[k][a[k]] || 0) >= (tr[k][b[k]] || 0) ? a[k] : b[k]; }
+    return {
+      time: pick('time'), money: pick('money'),
+      market: (a.market === 'abroad' || b.market === 'abroad') ? 'abroad' : ((a.market === 'cn' || b.market === 'cn') ? 'cn' : (a.market || 'cn')),
+      face: (a.face === 'yes' || b.face === 'yes') ? 'yes' : 'no'
+    };
+  }
   function refreshCombos() {
-    var all = buildCombos(), out = [], perAb = {}, perMode = {};
+    var all;
+    if (state.partner && state.partner.lv) {
+      var duo = buildCombosFor(partnerLvMap(), partnerCond());
+      var solo = buildCombosFor(state.lv, state.cond);
+      var soloSet = {};
+      solo.forEach(function (c) { soloSet[c.key] = 1; });
+      all = duo.filter(function (c) { return !soloSet[c.key]; });
+      sparkCount = all.length;
+    } else { all = buildCombos(); sparkCount = 0; }
+    var out = [], perAb = {}, perMode = {};
     for (var i = 0; i < all.length && out.length < 10; i++) {
       var c = all[i];
       var a = perAb[c.ab.id] || 0, m = perMode[c.m.id] || 0;
@@ -463,6 +505,14 @@
     comboByKey = {};
     comboList.forEach(function (c) { comboByKey[c.key] = c; });
     renderComboNodes();
+  }
+  function renderPairBar() {
+    var el = document.getElementById('pairBar'); if (!el) return;
+    if (!state.partner) { el.classList.remove('show'); el.innerHTML = ''; return; }
+    el.classList.add('show');
+    el.innerHTML = '<span class="pb-k">👥 搭档</span><span class="pb-t">你 × ' + esc(state.partner.n || '朋友') + '</span>' +
+      '<span class="pb-n">火花 ' + sparkCount + ' 条</span>' +
+      '<button type="button" id="pairExit" class="pb-x">退出</button>';
   }
   function renderCondList() {
     var box = document.getElementById('condList'); if (!box) return;
@@ -1113,13 +1163,24 @@
     if (!c) { inspectorCombo = null; return; }
     var ab = c.ab, m = c.m;
     var needs = [{ id: ab.id, need: m.mlv, have: c.L, main: true }];
-    m.boosts.forEach(function (id) { needs.push({ id: id, need: 1, have: abilityLv(id) }); });
+    var seenN = {}; seenN[ab.id] = 1;
+    m.boosts.forEach(function (id) { if (seenN[id]) return; seenN[id] = 1; needs.push({ id: id, need: 1, have: abilityLv(id) }); });
     var gaps = needs.filter(function (n) { return n.have < n.need; });
     var html = '';
     html += '<div class="ins-top"><span class="ins-kicker">组合 · 能力 × 句式</span><button class="ins-x" type="button" aria-label="关闭">×</button></div>';
     html += '<div class="ins-title">' + esc(c.name) + '</div>';
     html += '<div class="ins-match"><b>' + c.pct + '%</b><span>' + esc(m.label) + ' · 能力组合</span></div>';
     html += '<p class="ins-blurb">' + esc(m.what.replace('{offer}', ab.offer)) + '</p>';
+    if (state.partner && state.partner.lv) {
+      var pl = state.partner.lv, pn = state.partner.n || '朋友', got = [], gotIds = {};
+      [ab.id].concat(m.boosts).forEach(function (id) {
+        if (gotIds[id]) return;
+        gotIds[id] = 1;
+        var pv = abilityLvOf(pl, id), av = abilityLvOf(state.lv, id);
+        if (pv > av) got.push(ABID[id].n + ' Lv' + pv);
+      });
+      if (got.length) html += '<p class="ins-blurb">搭档 <b>' + esc(pn) + '</b> 补了：' + esc(got.join(' · ')) + '</p>';
+    }
     html += '<div class="ins-sub">能力槽位</div><div class="ins-reqs">';
     needs.forEach(function (n) {
       var A = ABID[n.id];
@@ -1131,7 +1192,8 @@
       gaps.forEach(function (n) {
         var A = ABID[n.id];
         var sk = (D.abSkills[n.id] || []).slice(0, 4).map(function (id) { return SK[id] ? SK[id].name : id; }).join(' · ');
-        html += '<div class="cb-gap"><b>' + esc(A.n) + '</b> 差 ' + (n.need - n.have) + ' 级 <span>' + (sk ? '去点亮：' + esc(sk) + '…' : '词典里还没有对应的具体技能（先空着）') + '</span></div>';
+        var tr = (D.abTransfer && D.abTransfer[n.id] || []).filter(function (x) { return abilityLv(x) > 0; });
+        html += '<div class="cb-gap"><b>' + esc(A.n) + '</b> 差 ' + (n.need - n.have) + ' 级 <span>' + (sk ? '去点亮：' + esc(sk) + '…' : '词典里还没有对应的具体技能（先空着）') + (tr.length ? ' · 可迁移：你会的「' + esc(tr.map(function (x) { return ABID[x].n; }).join('」「')) + '」能顶一半' : '') + '</span></div>';
       });
       html += '</div>';
     } else {
@@ -1584,6 +1646,7 @@
     applyLayout();
     paintDirs();
     renderCondList();
+    renderPairBar();
     updateFirstGate();
     paintGoal();
     renderLinks();
@@ -2158,6 +2221,74 @@
 
     if (typeof window !== 'undefined') window.__LF = { addSoftware: addSoftware, setLevel: setLevel, setFocus: setFocus, getState: function () { return state; }, getDirInfo: function () { return dirInfo; } };
   }
+
+  // ============================================================
+  // 搭档：分享能力卡 + 合并看火花
+  // ============================================================
+  var pairModalEl = document.getElementById('pairModal');
+  var pairBtnEl = document.getElementById('btnPair');
+
+  function pairCardLink() {
+    var nmEl = document.getElementById('pairName');
+    var nm = (nmEl && nmEl.value || '').trim() || '我';
+    var o = { n: nm, lv: state.lv, c: state.cond };
+    var base = location.href.split('#')[0];
+    return base + '#p=1.' + b64uEnc(JSON.stringify(o));
+  }
+  function parsePairCode(str) {
+    str = String(str || '').trim();
+    var m = str.match(/p=1\.([A-Za-z0-9_-]+)/);
+    var code = m ? m[1] : str.replace(/^1\./, '');
+    if (!code) return null;
+    try {
+      var o = JSON.parse(b64uDec(code));
+      if (!o || !o.lv) return null;
+      return { n: String(o.n || '朋友'), lv: o.lv, c: o.c || null };
+    } catch (e) { return null; }
+  }
+  function openPairModal() {
+    if (!pairModalEl) return;
+    var now = document.getElementById('pairNow');
+    if (now) now.innerHTML = state.partner ? ('当前搭档：<b>' + esc(state.partner.n || '朋友') + '</b> · 火花 ' + sparkCount + ' 条') : '还没有搭档。';
+    var err = document.getElementById('pairErr'); if (err) err.textContent = '';
+    var copied = document.getElementById('pairCopied'); if (copied) copied.textContent = '';
+    pairModalEl.classList.add('open');
+  }
+  function closePairModal() { if (pairModalEl) pairModalEl.classList.remove('open'); }
+  function exitPair() {
+    state.partner = null; save();
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    afterStateChange();
+    toast('已退出搭档模式', 'pair');
+  }
+  if (pairBtnEl) pairBtnEl.addEventListener('click', openPairModal);
+  if (pairModalEl) pairModalEl.addEventListener('click', function (e) {
+    if (e.target === pairModalEl || (e.target.closest && e.target.closest('.help-x'))) closePairModal();
+  });
+  var pairCopyEl = document.getElementById('pairCopy');
+  if (pairCopyEl) pairCopyEl.addEventListener('click', function () {
+    var link = pairCardLink();
+    var copied = document.getElementById('pairCopied');
+    if (copied) copied.textContent = link;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(function () { if (copied) copied.textContent = '已复制 ✓'; }, function () {});
+    } catch (e) {}
+    toast('搭档链接已生成', 'pair');
+  });
+  var pairGoEl = document.getElementById('pairGo');
+  if (pairGoEl) pairGoEl.addEventListener('click', function () {
+    var inp = document.getElementById('pairIn');
+    var p = parsePairCode(inp ? inp.value : '');
+    var err = document.getElementById('pairErr');
+    if (!p) { if (err) err.textContent = '搭档码不对，检查一下有没有复制全'; return; }
+    state.partner = p; save();
+    closePairModal();
+    afterStateChange();
+    toast('已合并 ' + (p.n || '朋友') + ' 的能力卡', 'pair');
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'pairExit') exitPair();
+  });
 
   boot();
 })();

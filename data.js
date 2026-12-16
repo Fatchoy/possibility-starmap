@@ -1002,7 +1002,12 @@ const DATA = (() => {
     { id: 'ab-lead', n: '带团队', g: 'org', d: '招人、分工、带人' },
     { id: 'ab-en', n: '英语', g: 'lang', d: '读写、沟通、接海外单' },
     { id: 'ab-apparel', n: '服装', offer: '服装', g: 'life', d: '款式 / 制版 / 面料' },
-    { id: 'ab-acct', n: '会计', offer: '会计', g: 'biz', d: '记账、报表、税务' }
+    { id: 'ab-acct', n: '会计', offer: '会计', g: 'biz', d: '记账、报表、税务' },
+    { id: 'ab-event', n: '活动策划', offer: '活动策划', g: 'biz', d: '主题、流程、执行、复盘' },
+    { id: 'ab-exhibit', n: '美陈展陈', offer: '展陈', g: 'content', d: '商场美陈、展位、橱窗' },
+    { id: 'ab-procure', n: '物料采购', g: 'biz', d: '比价、下单、跟单、验收' },
+    { id: 'ab-vendor', n: '供应商管理', g: 'biz', d: '找搭建商、谈价、盯现场' },
+    { id: 'ab-venue', n: '场地资源', g: 'biz', d: '商场 / 场地方的关系与档期' }
   ];
 
   // 软件 → 能力（技能默认继承；SK_AB 可对个别技能覆盖）
@@ -1020,7 +1025,17 @@ const DATA = (() => {
     kinefx: ['ab-rig', 'ab-3d'], apex: ['ab-rig', 'ab-proc'], 'ue-controlrig': ['ab-rig'], 'maya-rig': ['ab-rig'],
     cfx: ['ab-fx'], anim: ['ab-anim'], 'c4d-anim': ['ab-anim'], 'maya-anim': ['ab-anim'], 'ue-sequencer': ['ab-anim'],
     karma: ['ab-render'], 'rs-render': ['ab-render'], 'oc-render': ['ab-render'], 'ar-render': ['ab-render'],
-    'ue-bp': ['ab-code', 'ab-3d'], 'ue-cpp': ['ab-code'], python: ['ab-code'], 'nuke-py': ['ab-code'], 'c4d-xpresso': ['ab-code']
+    'ue-bp': ['ab-code', 'ab-3d'], 'ue-cpp': ['ab-code'], python: ['ab-code'], 'nuke-py': ['ab-code'], 'c4d-xpresso': ['ab-code'],
+    'ap-vm': ['ab-exhibit', 'ab-apparel'], 'mng-project': ['ab-pm', 'ab-event'], 'biz-negotiate': ['ab-sell', 'ab-procure'],
+    'biz-price': ['ab-price', 'ab-procure'], 'biz-find': ['ab-sell', 'ab-venue'], 'biz-brand': ['ab-brand', 'ab-event']
+  };
+
+  // 能力迁移：会 X 的人，离 Y 只差半级
+  const abTransfer = {
+    'ab-design': ['ab-exhibit', 'ab-event'], 'ab-exhibit': ['ab-event', 'ab-design'],
+    'ab-event': ['ab-exhibit', 'ab-vendor'], 'ab-procure': ['ab-vendor'],
+    'ab-vendor': ['ab-procure', 'ab-event'], 'ab-photo': ['ab-exhibit'],
+    'ab-shoot': ['ab-event'], 'ab-pm': ['ab-event']
   };
 
   // 技能 → 能力 反向索引（app.js 用它算能力等级）
@@ -1070,6 +1085,7 @@ const DATA = (() => {
     people,
     abilities,
     abSkills,
+    abTransfer,
     comboModes,
     conditions,
     UNLOCK: 0.7,   // 覆盖率 ≥ 70% 算点亮这个方向

@@ -23,6 +23,7 @@
     <div class="top-actions">
       <button class="tbtn" id="btnSearch" type="button"><span class="tbtn-ico">⌕</span>搜索<kbd>Tab</kbd></button>
       <button class="tbtn ico" id="btnSound" type="button" title="音效开关">♪</button>
+      <button class="tbtn" id="btnPair" type="button" title="搭档：把两个人的能力卡合并看火花">👥 搭档</button>
       <button class="tbtn ico" id="btnHelp" type="button" title="帮助">?</button>
       <button class="tbtn" id="btnReset" type="button">重置</button>
     </div>
@@ -57,6 +58,7 @@
       <canvas id="fx" aria-hidden="true"></canvas>
       <div class="hint" id="hint"></div>
       <div class="first-hint" id="firstHint">点亮你的第一个能力 · 探索你的发展可能</div>
+      <div class="pair-bar" id="pairBar"></div>
       <div class="zoomctl" id="zoomctl">
         <button type="button" data-z="in" title="放大">＋</button>
         <button type="button" data-z="out" title="缩小">−</button>
@@ -110,6 +112,27 @@
         <li><b>操作</b>：拖背景平移，滚轮缩放，<kbd>Tab</kbd> 搜索，<kbd>?</kbd> 帮助。</li>
       </ul>
       <p class="help-note">数据：技能来自 Houdini / Unreal Engine / Premiere / PS / Figma 等公开文档里的模块；方向需求是 2026-12 招聘广告先验，不是统计结论。进度只存在你这台电脑的浏览器里（localStorage），不上传。</p>
+    </div>
+  </div>
+  <div class="modal" id="pairModal">
+    <div class="w-card pair-card">
+      <button class="help-x" type="button" aria-label="关闭">×</button>
+      <div class="w-kicker">搭档 · 两个人的能力拼在一起</div>
+      <h2>发个链接给朋友，看你们俩能拼出什么</h2>
+      <p class="w-lede">链接里带着你的能力卡（放在 # 后面，不上传服务器）。对方打开后就能合并看火花。</p>
+      <label class="pair-lbl" for="pairName">你的名字（可选）</label>
+      <input id="pairName" class="pair-in" type="text" maxlength="12" placeholder="比如 小王" autocomplete="off">
+      <div class="pair-row">
+        <button class="w-go" id="pairCopy" type="button">复制我的搭档链接</button>
+        <span id="pairCopied" class="pair-copied"></span>
+      </div>
+      <div class="pair-sep">或者粘贴对方发来的搭档码 / 链接</div>
+      <div class="pair-row">
+        <input id="pairIn" class="pair-in" type="text" placeholder="粘贴搭档码 / 链接" autocomplete="off">
+        <button class="w-go" id="pairGo" type="button">合并</button>
+      </div>
+      <div id="pairErr" class="pair-err"></div>
+      <div id="pairNow" class="pair-now"></div>
     </div>
   </div>
 </div>
