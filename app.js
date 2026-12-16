@@ -412,7 +412,7 @@
     hub.dataset.sw = swId;
     hub.style.setProperty('--c', sw.color);
     if (animate) hub.style.setProperty('--d', '0ms');
-    hub.innerHTML = '<span class="n-inner"><i class="hub-dot"></i><span class="hub-name">' + esc(sw.name) + '</span><span class="hub-count">' + D.bySw[swId].length + '</span></span>';
+    hub.innerHTML = '<span class="n-inner"><i class="hub-dot"></i><span class="hub-name">' + esc(sw.name) + '</span><span class="hub-count">' + D.bySw[swId].length + '</span><span class="hub-del" role="button" title="删除该软件（连同已点亮的技能）">−</span><svg class="hub-trap" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M26 4 L214 4 Q232 4 234 16 L202 46 Q198 54 188 54 L52 54 Q42 54 38 46 L6 16 Q8 4 26 4 Z"/></svg></span>';
     nodesEl.appendChild(hub);
     hubEls.set(swId, hub);
 
@@ -645,17 +645,6 @@
 
   function renderLinks() {
     var out = [];
-    state.added.forEach(function (sw) {
-      if (sw !== state.focus) return;
-      var h = layout[sw];
-      var hEl = hubEls.get(sw);
-      (D.bySw[sw] || []).forEach(function (sid) {
-        var p = layout[sid]; if (!p) return;
-        var s = trimSrc(h.x, h.y, hEl, false);
-        var e2 = trimDst(p.x, p.y, skEls.get(sid), false);
-        out.push('<path class="ln-tree" d="' + wirePath(s.x, s.y, e2.x, e2.y) + '"/>');
-      });
-    });
     D.directions.forEach(function (d) {
       var inf = dirInfo[d.id];
       var isGoal = state.goal === d.id;
@@ -1743,6 +1732,31 @@
     toast('已接入 ' + SW[id].name + ' · ' + D.bySw[id].length + ' 个模块展开', 'sw-' + id);
   }
 
+  function removeSoftware(swId) {
+    var i = state.added.indexOf(swId);
+    if (i < 0) return;
+    state.added.splice(i, 1);
+    var ids = D.bySw[swId] || [];
+    ids.forEach(function (sid) {
+      delete state.lv[sid];
+      var el = skEls.get(sid);
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+      skEls.delete(sid);
+    });
+    var h = hubEls.get(swId);
+    if (h && h.parentNode) h.parentNode.removeChild(h);
+    hubEls.delete(swId);
+    if (state.focus === swId) state.focus = state.added.length ? state.added[state.added.length - 1] : null;
+    if (inspectorSkill && SK[inspectorSkill] && SK[inspectorSkill].sw === swId) { inspectorSkill = null; inspectorEl.classList.remove('open'); }
+    computeLayout();
+    syncFocusVis();
+    applyLayout();
+    paintSwList();
+    afterStateChange();
+    Snd.down();
+    toast('已删除 ' + SW[swId].name, 'rm-' + swId);
+  }
+
   function focusHub(id) {
     var p = layout[id];
     if (!p) return;
@@ -1754,7 +1768,17 @@
   // nodes events
   // ============================================================
   nodesEl.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('.core')) { openSelf(); return; }
+    var delBtn = e.target.closest ? e.target.closest('.hub-del') : null;
+    if (delBtn) { var delHub = delBtn.closest('.hub'); if (delHub && delHub.dataset.sw) removeSoftware(delHub.dataset.sw); return; }
+    if (e.target.closest && e.target.closest('.core')) {
+      var cp = worldToScreen(0, 0);
+      fxRing(cp.x, cp.y, { color: '#ffd166', r1: 220, life: 760 });
+      fxRing(cp.x, cp.y, { color: '#ffb454', r1: 120, life: 560 });
+      setTimeout(function () { fxRing(cp.x, cp.y, { color: '#ffb454', r1: 300, life: 840 }); }, 110);
+      var cel = document.getElementById('core');
+      if (cel) { cel.classList.remove('pulse'); void cel.offsetWidth; cel.classList.add('pulse'); setTimeout(function () { cel.classList.remove('pulse'); }, 760); }
+      openSelf(); return;
+    }
     var n = e.target.closest ? e.target.closest('.node') : null;
     if (!n) return;
     if (n.dataset.skill) {
