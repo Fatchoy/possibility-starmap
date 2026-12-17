@@ -288,7 +288,7 @@
 
   function fxBurst(sx, sy, o) {
     o = o || {};
-    var n = o.n || 12, col = o.color || '#ffb454', sp = o.speed || 130;
+    var n = o.n || 12, col = o.color || '#ffc53d', sp = o.speed || 130;
     for (var i = 0; i < n; i++) {
       var a = Math.random() * Math.PI * 2;
       var v = 30 + Math.random() * sp;
@@ -301,7 +301,7 @@
 
   function fxRing(sx, sy, o) {
     o = o || {};
-    rings.push({ x: sx, y: sy, t: 0, life: o.life || 520, r0: o.r0 || 8, r1: o.r1 || 120, col: o.color || '#ffb454', w: o.w || 2 });
+    rings.push({ x: sx, y: sy, t: 0, life: o.life || 520, r0: o.r0 || 8, r1: o.r1 || 120, col: o.color || '#ffc53d', w: o.w || 2 });
   }
 
   function fxLoop(t) {
@@ -1680,10 +1680,10 @@
 
     Snd.discover();
     var p = layout[d.id], sp = worldToScreen(p.x, p.y);
-    fxRing(sp.x, sp.y, { color: '#ffd166', r1: 170, life: 760, w: 2.4 });
-    fxRing(sp.x, sp.y, { color: '#fff1c9', r1: 90, life: 520, w: 1.4 });
-    fxBurst(sp.x, sp.y, { color: '#ffd166', n: 34, speed: 190 });
-    fxBurst(sp.x, sp.y, { color: '#fff1c9', n: 10, speed: 90 });
+    fxRing(sp.x, sp.y, { color: '#ffc53d', r1: 170, life: 760, w: 2.4 });
+    fxRing(sp.x, sp.y, { color: '#ffedb0', r1: 90, life: 520, w: 1.4 });
+    fxBurst(sp.x, sp.y, { color: '#ffc53d', n: 34, speed: 190 });
+    fxBurst(sp.x, sp.y, { color: '#ffedb0', n: 10, speed: 90 });
 
     var closed = false;
     function close() {
@@ -1793,8 +1793,8 @@
       lastClickT = now;
       Snd.light(comboN - 1);
       var p = layout[id], sp = worldToScreen(p.x, p.y);
-      fxBurst(sp.x, sp.y, { color: '#ffb454', n: 6 + next * 4, speed: 110 + next * 30 });
-      if (next === 3) fxRing(sp.x, sp.y, { color: '#ffd166', r1: 78, life: 520 });
+      fxBurst(sp.x, sp.y, { color: '#ffc53d', n: 6 + next * 4, speed: 110 + next * 30 });
+      if (next === 3) fxRing(sp.x, sp.y, { color: '#ffc53d', r1: 78, life: 520 });
       if (el && el.animate) {
         try { el.querySelector('.n-inner').animate([
           { transform: 'scale(1)' }, { transform: 'scale(1.26)' }, { transform: 'scale(1)' }
