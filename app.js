@@ -1153,6 +1153,7 @@
   var inspectorSkill = null;
   var inspectorSelf = false;
   var inspectorCombo = null;
+  var inspectorHub = null;
 
   function linkLabel(url) {
     if (/x\.com|twitter\.com/.test(url)) return 'X ↗';
@@ -1170,6 +1171,7 @@
     inspectorSkill = null;
     inspectorSelf = false;
     inspectorCombo = null;
+    inspectorHub = null;
     state.goal = id;
     inspectorEl.classList.add('open');
     afterStateChange();
@@ -1181,6 +1183,7 @@
     inspectorSkill = null;
     inspectorSelf = false;
     inspectorCombo = null;
+    inspectorHub = null;
     if (state.goal) state.goal = null;
     inspectorEl.classList.remove('open');
     afterStateChange();
@@ -1192,6 +1195,7 @@
     inspectorId = null;
     inspectorSkill = null;
     inspectorSelf = false;
+    inspectorHub = null;
     inspectorEl.classList.add('open');
     paintInspector();
     save();
@@ -1253,7 +1257,50 @@
     inspectorEl.innerHTML = html;
   }
 
+  function guideHtml(g) {
+    var h = '';
+    if (!g) return h;
+    if (g.models && g.models.length) {
+      h += '<div class="ins-sub">主流模型 / 工具' + (g.asOf ? ' <span class="gd-date">' + esc(g.asOf) + '</span>' : '') + '</div>';
+      h += '<div class="guide-models">';
+      g.models.forEach(function (m) {
+        h += '<div class="gm-row"><span class="gm-name">' + esc(m.name) + '</span>' +
+          '<span class="gm-by">' + esc(m.by || '') + '</span>' +
+          '<span class="gm-where">' + esc((m.where || []).join(' · ')) + '</span></div>';
+      });
+      h += '</div>';
+    }
+    if (g.pick) h += '<div class="gd-pick"><b>怎么选</b> ' + esc(g.pick) + '</div>';
+    return h;
+  }
+
+  function openHub(id) {
+    if (!SW[id]) return;
+    inspectorHub = id;
+    inspectorId = null;
+    inspectorSkill = null;
+    inspectorSelf = false;
+    inspectorCombo = null;
+    inspectorEl.classList.add('open');
+    paintInspector();
+    save();
+  }
+
+  function paintHubInspector() {
+    var swId = inspectorHub, sw = SW[swId];
+    if (!sw) { inspectorHub = null; return; }
+    var g = (D.guide && D.guide[swId]) || null;
+    var html = '';
+    html += '<div class="ins-top"><span class="ins-kicker">软件 · ' + (D.bySw[swId] || []).length + ' 个模块</span><button class="ins-x" type="button" aria-label="关闭">×</button></div>';
+    html += '<div class="ins-title">' + esc(sw.name) + '</div>';
+    html += '<div class="ins-match"><span>' + esc(sw.blurb) + '</span></div>';
+    html += guideHtml(g);
+    html += '<div class="ins-sub">模块</div><div class="res-list">' + (D.bySw[swId] || []).map(function (sid) { return '<span class="res-chip">' + esc(SK[sid].name) + '</span>'; }).join('') + '</div>';
+    inspectorEl.innerHTML = html;
+  }
+
   function paintInspector() {
+    if (inspectorHub) { paintHubInspector(); return; }
     if (inspectorCombo) { paintComboInspector(); return; }
     if (inspectorSelf) { paintSelfInspector(); return; }
     if (inspectorSkill) { paintSkillInspector(); return; }
@@ -1338,6 +1385,7 @@
     inspectorSkill = id;
     inspectorId = null;
     inspectorSelf = false;
+    inspectorHub = null;
     if (state.goal) state.goal = null;
     inspectorEl.classList.add('open');
     paintInspector();
@@ -1362,6 +1410,8 @@
     html += '<div class="lv-defs">' + [1, 2, 3].map(function (i) {
       return '<div class="lv-def' + (i === cur ? ' on' : '') + '"><b>L' + i + '</b>' + esc(LV_MEAN[i]) + '</div>';
     }).join('') + '</div>';
+    var gd = (D.guide && (D.guide[id] || D.guide[s.sw])) || null;
+    if (gd) html += guideHtml(gd);
     var rel = D.directions.filter(function (d) { return dirHasSkill(d, id); });
     if (rel.length) {
       html += '<div class="ins-sub">关联方向</div><div class="ins-reqs">';
@@ -1392,6 +1442,7 @@
     inspectorSelf = true;
     inspectorId = null;
     inspectorSkill = null;
+    inspectorHub = null;
     if (state.goal) state.goal = null;
     inspectorEl.classList.add('open');
     paintInspector();
@@ -1709,7 +1760,7 @@
     updateStats();
     checkSynth(init);
     paintHubs();
-    if (inspectorId || inspectorSkill || inspectorSelf || inspectorCombo) paintInspector();
+    if (inspectorId || inspectorSkill || inspectorSelf || inspectorCombo || inspectorHub) paintInspector();
     if (codexOpen) paintCodex();
     save();
     newly.forEach(enqueueDiscovery);
@@ -1911,6 +1962,7 @@
     } else if (n.dataset.sw) {
       if (state.focus === n.dataset.sw) focusHub(n.dataset.sw);
       else { setFocus(n.dataset.sw); fitView(true); userMoved = false; }
+      openHub(n.dataset.sw);
     }
   });
 
@@ -1963,7 +2015,7 @@
     drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
     try { stage.setPointerCapture(e.pointerId); } catch (er) {}
     stage.classList.add('dragging');
-    if (inspectorId || inspectorSkill || inspectorSelf || inspectorCombo) closeInspector();
+    if (inspectorId || inspectorSkill || inspectorSelf || inspectorCombo || inspectorHub) closeInspector();
     if (codexOpen) toggleCodex(false);
   });
   stage.addEventListener('pointermove', function (e) {
@@ -2198,7 +2250,7 @@
     }
     if (e.key === 'Escape') {
       if (palEl.classList.contains('open')) closePalette();
-      else if (inspectorId || inspectorSkill || inspectorSelf || inspectorCombo) closeInspector();
+      else if (inspectorId || inspectorSkill || inspectorSelf || inspectorCombo || inspectorHub) closeInspector();
       else if (codexOpen) toggleCodex(false);
       else if (helpEl.classList.contains('open')) helpEl.classList.remove('open');
       return;

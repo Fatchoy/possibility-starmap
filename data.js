@@ -1070,6 +1070,87 @@ const DATA = (() => {
     face: { label: '出镜', opts: [{ id: 'yes', n: '愿意' }, { id: 'no', n: '不露脸' }] }
   };
 
+  // 「上手看看」：主流模型 / 工具 → 在哪儿用 + 怎么选（只讲这两件）
+  const guide = {
+    aivideo: {
+      asOf: '2026-12',
+      models: [
+        { name: 'Seedance', by: '字节', where: ['即梦 AI', '豆包', '火山方舟'] },
+        { name: 'Kling', by: '快手', where: ['可灵 AI'] },
+        { name: 'Hailuo', by: 'MiniMax', where: ['海螺 AI'] },
+        { name: 'Vidu', by: '生数', where: ['Vidu'] },
+        { name: '通义万相 Wan', by: '阿里 · 开源', where: ['通义万相', 'ComfyUI 本地'] },
+        { name: 'HunyuanVideo', by: '腾讯 · 开源', where: ['ComfyUI 本地'] },
+        { name: 'CogVideoX', by: '智谱 · 开源', where: ['本地部署'] },
+        { name: 'Runway', by: 'Runway', where: ['runway.com'] },
+        { name: 'Veo', by: 'Google', where: ['Gemini'] }
+      ],
+      pick: '想省事、要中文 → 即梦 / 可灵；想本地免费跑 → 通义万相 Wan / HunyuanVideo + ComfyUI；接海外单 → Runway / Veo'
+    },
+    aiimg: {
+      asOf: '2026-12',
+      models: [
+        { name: 'Flux', by: 'Black Forest Labs · 开源', where: ['ComfyUI 本地', '各家云服务'] },
+        { name: 'Stable Diffusion 3.5', by: 'Stability · 开源', where: ['ComfyUI 本地'] },
+        { name: 'Midjourney', by: 'Midjourney', where: ['midjourney.com', 'Discord'] },
+        { name: '即梦', by: '字节', where: ['即梦 AI'] },
+        { name: '通义万相', by: '阿里', where: ['通义万相'] },
+        { name: 'GPT Image', by: 'OpenAI', where: ['ChatGPT'] },
+        { name: 'Gemini 图像', by: 'Google', where: ['Gemini'] }
+      ],
+      pick: '想中文省事 → 即梦 / 通义万相；要控到死、能本地 → Flux / SD + ComfyUI；日常出图 → Midjourney'
+    },
+    ai3d: {
+      asOf: '2026-12',
+      models: [
+        { name: 'Tripo', by: 'Tripo AI', where: ['tripo3d.ai'] },
+        { name: 'Meshy', by: 'Meshy', where: ['meshy.ai'] },
+        { name: '混元 3D', by: '腾讯 · 开源', where: ['官网', '本地部署'] },
+        { name: 'Rodin', by: 'Deemos', where: ['hyper3d.ai'] },
+        { name: 'TRELLIS', by: '微软 · 开源', where: ['本地部署'] },
+        { name: 'TripoSR', by: '开源', where: ['本地部署'] }
+      ],
+      pick: '想快 → Tripo / Meshy；要免费、能折腾 → 混元 3D / TRELLIS'
+    },
+    aiaudio: {
+      asOf: '2026-12',
+      models: [
+        { name: 'ElevenLabs', by: 'ElevenLabs', where: ['elevenlabs.io'] },
+        { name: '海螺语音', by: 'MiniMax', where: ['海螺 AI'] },
+        { name: 'CosyVoice', by: '阿里 · 开源', where: ['本地部署'] },
+        { name: 'GPT-SoVITS', by: '开源', where: ['本地部署'] },
+        { name: 'Fish-Speech', by: '开源', where: ['本地部署'] },
+        { name: 'Suno', by: 'Suno', where: ['suno.com'] },
+        { name: 'Udio', by: 'Udio', where: ['udio.com'] }
+      ],
+      pick: '配音 → ElevenLabs / 海螺语音；克隆音色 → GPT-SoVITS；写歌 → Suno'
+    },
+    aillm: {
+      asOf: '2026-12',
+      models: [
+        { name: 'GPT', by: 'OpenAI', where: ['ChatGPT', 'API'] },
+        { name: 'Claude', by: 'Anthropic', where: ['claude.ai', 'API'] },
+        { name: 'Gemini', by: 'Google', where: ['gemini.google.com', 'AI Studio'] },
+        { name: 'DeepSeek', by: '深度求索', where: ['chat.deepseek.com', 'API'] },
+        { name: '通义千问 Qwen', by: '阿里', where: ['通义', '百炼 API'] },
+        { name: 'Kimi', by: '月之暗面', where: ['kimi.com'] }
+      ],
+      pick: '写代码 / 长文 → Claude；通用 → GPT / Gemini；国内直连 → DeepSeek / Qwen / Kimi'
+    },
+    aicoding: {
+      asOf: '2026-12',
+      models: [
+        { name: 'Claude Code', by: 'Anthropic', where: ['终端', 'IDE 插件'] },
+        { name: 'Cursor', by: 'Cursor', where: ['cursor.com 编辑器'] },
+        { name: 'Codex', by: 'OpenAI', where: ['CLI', '云端'] },
+        { name: 'GitHub Copilot', by: 'GitHub', where: ['VS Code 等 IDE'] },
+        { name: 'Windsurf', by: 'Windsurf', where: ['编辑器'] },
+        { name: 'Cline', by: '开源', where: ['VS Code 插件'] }
+      ],
+      pick: '终端党 → Claude Code / Codex；想要 IDE → Cursor / Windsurf；免费能折腾 → Cline'
+    }
+  };
+
   return {
     meta,
     software: software.map(([id, m, name, blurb, color]) => ({ id, meta: m, name, blurb, color })),
@@ -1086,6 +1167,7 @@ const DATA = (() => {
     abTransfer,
     comboModes,
     conditions,
+    guide,
     UNLOCK: 0.7,   // 覆盖率 ≥ 70% 算点亮这个方向
     NEAR: 0.22,    // ≥ 22% 雾开始散，名字显形
   };

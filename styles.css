@@ -194,6 +194,16 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;
 .pair-err{font-size:11.5px;color:#ff8a8a;min-height:16px;margin-top:4px}
 .pair-now{font-size:11.5px;color:var(--dim);margin-top:4px}
 
+/* 上手看看 guide */
+.guide-models{display:flex;flex-direction:column;gap:3px;margin:0 0 8px}
+.gm-row{display:flex;align-items:baseline;gap:6px;font-size:11.5px;line-height:1.5}
+.gm-name{color:#e8eef6;font-weight:600;white-space:nowrap}
+.gm-by{color:var(--dim2);font-size:10.5px;white-space:nowrap}
+.gm-where{margin-left:auto;color:#9fd8f5;font-size:10.5px;text-align:right}
+.gd-pick{font-size:11.5px;color:#ffd8a0;background:rgba(255,180,84,.08);border:1px solid rgba(255,180,84,.22);border-radius:8px;padding:5px 8px;margin-bottom:6px;line-height:1.5}
+.gd-pick b{color:var(--amber);margin-right:4px}
+.gd-date{font-size:10px;color:var(--dim2);font-weight:400}
+
 /* direction */
 .dir{transition:opacity .2s}
 .dir .d-wrap{display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .2s var(--ease-pop)}
