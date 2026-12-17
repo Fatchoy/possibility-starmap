@@ -928,6 +928,7 @@
       if (hv < nl) defs.push({ id: k, sw: SK[k].sw, have: hv, need: nl, add: nl - hv, breadth: breadth[k] || 0, inAdd: !!addedSet[SK[k].sw] });
     }
     (d.any || []).forEach(function (s) {
+      if (bestOfSlot(s) >= s.lv) return;
       var bid = null, bScore = -1;
       (s.any || []).forEach(function (id) {
         if (!SK[id]) return;
