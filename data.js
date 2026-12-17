@@ -20,9 +20,7 @@ const DATA = (() => {
     ['substance', '3d', 'Substance 3D', 'PBR 材质与贴图', '#f472b6'],
     ['nuke', '3d', 'Nuke', '影视合成与跟踪', '#a5b4fc'],
     ['zbrush', '3d', 'ZBrush', '数字雕刻', '#c9a58a'],
-    ['redshift', '3d', 'Redshift', 'GPU 渲染器', '#fb7185'],
-    ['octane', '3d', 'Octane', 'GPU 渲染器', '#4ade80'],
-    ['arnold', '3d', 'Arnold', '电影级渲染器', '#eab308'],
+    ['renderers', '3d', '渲染器', 'Redshift · Octane · Arnold', '#fb7185'],
     ['clo3d', '3d', 'CLO3D', '3D 服装 · 虚拟样衣（Style3D 同岗）', '#f4906c'],
     ['aivideo', 'ai', 'AI 视频生成', '文生 / 图生视频 · 一致性 · 运镜', '#c084fc'],
     ['aiimg', 'ai', 'AI 图像生成', '出图 · LoRA · ControlNet', '#f0abfc'],
@@ -135,17 +133,10 @@ const DATA = (() => {
       ['zb-sculpt', '雕刻', '数字雕刻'],
       ['zb-topo', '拓扑', '重拓扑与 UV'],
     ],
-    redshift: [
-      ['rs-render', '渲染', 'GPU 渲染器'],
-      ['rs-mat', '材质', 'Redshift 材质'],
-    ],
-    octane: [
-      ['oc-render', '渲染', 'GPU 渲染器'],
-      ['oc-mat', '材质', 'Octane 材质'],
-    ],
-    arnold: [
-      ['ar-render', '渲染', 'CPU 渲染器'],
-      ['ar-mat', '材质', 'Arnold 材质'],
+    renderers: [
+      ['rs-render', 'Redshift', 'GPU 渲染器 · 材质'],
+      ['oc-render', 'Octane', 'GPU 渲染器 · 材质'],
+      ['ar-render', 'Arnold', 'CPU 渲染器 · 材质'],
     ],
     aivideo: [
       ['aiv-t2v', '文生视频', '一句提示词长出镜头'],
@@ -392,8 +383,15 @@ const DATA = (() => {
       '动画岗看动画基础 + Control Rig / KineFX 的实操', { anim: 2, kinefx: 2, 'ue-controlrig': 1, 'ue-sequencer': 1, 'maya-anim': 2, apex: 1 }],
     ['cfx-artist', '角色特效 CFX', '给角色穿衣服、长头发、解算布料。',
       'CFX 岗常要 Vellum + Groom + KineFX 角色流程', { cfx: 3, vellum: 2, hair: 2, apex: 1, python: 1, sop: 1 }],
-    ['motion', '动态图形设计', 'MoGraph + 一点 Houdini，广告动效的常见搭子。',
-      'Motion Design JD 里 MoGraph、C4D 动画、渲染器是硬通货', { 'c4d-mograph': 3, 'c4d-anim': 2, 'c4d-render': 1, cop: 1, sop: 1 }],
+    ['motion', '动态图形设计', '广告 / 栏目里的动态设计：3D 工具 + 合成剪辑，哪套顺手用哪套。',
+      'Motion Design JD：会 C4D / Houdini / Blender 任一 + AE / Nuke / PR 任一，能出片就行',
+      {},
+      [
+        { label: '3D 工具（C4D / Houdini / Blender 任一）', lv: 2, any: ['c4d-mograph', 'sop', 'bl-geo', 'bl-model'] },
+        { label: '合成 / 剪辑（AE / Nuke / PR 任一）', lv: 2, any: ['ae-comp', 'nuke-comp', 'pr-cut'] },
+        { label: '渲染', lv: 1, any: ['c4d-render', 'rs-render', 'oc-render', 'ar-render', 'karma', 'bl-cycles'] },
+        { label: '动效包装', lv: 1, any: ['ae-mogrt', 'ae-key', 'c4d-anim'] }
+      ]],
     ['editor', '剪辑师', '拿时间线讲故事的人：节奏、剪辑点、情绪。',
       '剪辑岗 JD 里 Premiere / DaVinci 至少会一个，还要懂叙事节奏', { 'pr-cut': 3, 'pr-audio': 1, 'pr-export': 1, 'dv-cut': 2, 'ae-comp': 1, 'ae-key': 1 }],
     ['colorist', '调色师', '把画面的肤色、光感和情绪调对。',
@@ -520,8 +518,8 @@ const DATA = (() => {
     });
   });
 
-  const directions = rawDirs.map(([id, name, blurb, basis, req], i, arr) => ({
-    id, name, blurb, basis, req,
+  const directions = rawDirs.map(([id, name, blurb, basis, req, any], i, arr) => ({
+    id, name, blurb, basis, req, any: any || null,
     angle: -90 + i * (360 / arr.length),
   }));
 
@@ -1014,7 +1012,7 @@ const DATA = (() => {
   const AB_SW = {
     houdini: ['ab-3d', 'ab-proc', 'ab-fx'], ue: ['ab-3d', 'ab-code'], blender: ['ab-3d'], c4d: ['ab-3d', 'ab-motion'],
     maya: ['ab-3d', 'ab-anim'], substance: ['ab-3d'], nuke: ['ab-comp'], zbrush: ['ab-3d', 'ab-draw'],
-    redshift: ['ab-render'], octane: ['ab-render'], arnold: ['ab-render'], aivideo: ['ab-aivideo'], aiimg: ['ab-aiimg'],
+    renderers: ['ab-render'], aivideo: ['ab-aivideo'], aiimg: ['ab-aiimg'],
     ai3d: ['ab-ai3d'], aicoding: ['ab-code'], aillm: ['ab-llm'], aiflow: ['ab-ai', 'ab-auto'], aiaudio: ['ab-music'],
     aiops: ['ab-pm'], pr: ['ab-edit'], ae: ['ab-motion', 'ab-comp'], davinci: ['ab-edit', 'ab-color'], capcut: ['ab-edit'],
     ps: ['ab-design'], illustrator: ['ab-design', 'ab-draw'], figma: ['ab-design'], indesign: ['ab-design'],

@@ -557,12 +557,24 @@
   // ============================================================
   // direction state
   // ============================================================
+  function bestOfSlot(s) {
+    var best = 0;
+    (s.any || []).forEach(function (id) { var v = state.lv[id] || 0; if (v > best) best = v; });
+    return best;
+  }
+  function dirHasSkill(d, id) {
+    if (d.req && d.req[id]) return true;
+    var a = d.any || [];
+    for (var i = 0; i < a.length; i++) if (a[i].any && a[i].any.indexOf(id) >= 0) return true;
+    return false;
+  }
   function computeDir(d) {
     var total = 0, got = 0;
     for (var k in d.req) {
       var need = d.req[k], have = state.lv[k] || 0;
       total += need; got += Math.min(have, need);
     }
+    (d.any || []).forEach(function (s) { total += s.lv; got += Math.min(bestOfSlot(s), s.lv); });
     var cov = total ? got / total : 0;
     var st = cov >= D.UNLOCK ? 'unlocked' : cov >= D.NEAR ? 'near' : 'fog';
     return { cov: cov, st: st, total: total, got: got };
@@ -711,6 +723,16 @@
         var dp2 = trimDst(dp.x, dp.y, null, true);
         out.push('<path class="' + cls + '" data-skill="' + k + '" data-dir="' + d.id + '" d="' + wirePath(sp2.x, sp2.y, dp2.x, dp2.y) + '"/>');
       }
+      (d.any || []).forEach(function (s) {
+        var bid = null, bh = 0;
+        (s.any || []).forEach(function (id) { var h = state.lv[id] || 0; if (h > bh) { bh = h; bid = id; } });
+        var raw = bid ? layout[bid] : null;
+        if (!raw || bh <= 0) return;
+        var cls2 = isGoal ? (bh >= s.lv ? 'ln-goal-done' : 'ln-goal-miss') : (inf.st === 'unlocked' ? 'ln-unlocked' : 'ln-near');
+        var sp3 = trimSrc(raw.x, raw.y, skEls.get(bid), false);
+        var dp3 = trimDst(dp.x, dp.y, null, true);
+        out.push('<path class="' + cls2 + '" data-skill="' + bid + '" data-dir="' + d.id + '" d="' + wirePath(sp3.x, sp3.y, dp3.x, dp3.y) + '"/>');
+      });
     });
     linksEl.innerHTML = out.join('');
   }
@@ -729,7 +751,7 @@
     clearHover();
     nodesEl.classList.add('has-hot');
     var rel = {};
-    D.directions.forEach(function (d) { if (d.req[id]) rel[d.id] = 1; });
+    D.directions.forEach(function (d) { if (dirHasSkill(d, id)) rel[d.id] = 1; });
     D.directions.forEach(function (d) {
       var el = dirEls.get(d.id);
       if (el) el.classList.toggle('hot', !!rel[d.id]);
@@ -747,6 +769,9 @@
       var s = skEls.get(k);
       if (s) s.classList.add('hot');
     }
+    (d.any || []).forEach(function (slot) {
+      (slot.any || []).forEach(function (id2) { var s2 = skEls.get(id2); if (s2) s2.classList.add('hot'); });
+    });
     $all('path[data-dir="' + id + '"]', linksEl).forEach(function (p) { p.classList.add('hl'); });
   }
 
@@ -764,7 +789,7 @@
     var html = '<div class="tt-k">技能 · ' + esc(SW[s.sw].name) + '</div>' +
       '<div class="tt-t">' + esc(s.name) + '<span class="tt-lv">Lv ' + cur + ' / 3</span></div>' +
       '<div class="tt-d">' + esc(s.desc) + '</div>';
-    var rel = D.directions.filter(function (d) { return d.req[id]; });
+    var rel = D.directions.filter(function (d) { return dirHasSkill(d, id); });
     if (rel.length) {
       html += '<div class="tt-sec">' + (cur >= 3 ? '已经点满了' : (cur === 0 ? '点亮它，这些方向会动：' : '再点一下：')) + '</div>';
       rel.forEach(function (d) {
@@ -791,6 +816,11 @@
       rows += '<div class="tt-req' + (ok ? ' ok' : '') + '"><span class="n">' + esc(SK[k].name) + '</span>' +
         '<span class="v">' + (swOk ? pipsHtml(have, need) + ' <em>' + have + '/' + need + '</em>' : '<em>未接入 ' + esc(SW[SK[k].sw].name) + '</em>') + '</span></div>';
     }
+    (d.any || []).forEach(function (slot) {
+      var best = bestOfSlot(slot), ok = best >= slot.lv;
+      rows += '<div class="tt-req' + (ok ? ' ok' : '') + '"><span class="n">' + esc(slot.label || '任一') + '</span>' +
+        '<span class="v"><em>' + Math.min(best, slot.lv) + '/' + slot.lv + '</em></span></div>';
+    });
     var extra = inf.st === 'unlocked' ? '' : ' · 还差 ' + routeInfo(d).needUnits + ' 级';
     var sTxt = inf.st === 'unlocked' ? '已点亮' : (inf.st === 'near' ? '正在靠近' : '未点亮');
     return '<div class="tt-k">方向 · ' + sTxt + extra + '</div>' +
@@ -806,6 +836,7 @@
   var breadth = {};
   D.skills.forEach(function (s) { breadth[s.id] = 0; });
   D.directions.forEach(function (d) { for (var kk in d.req) breadth[kk] = (breadth[kk] || 0) + 1; });
+  D.directions.forEach(function (d) { (d.any || []).forEach(function (s) { (s.any || []).forEach(function (kk) { breadth[kk] = (breadth[kk] || 0) + 1; }); }); });
 
   function bestNext() {
     if (!state.added.length) {
@@ -880,6 +911,7 @@
   function missingCount(d) {
     var n = 0;
     for (var k in d.req) if ((state.lv[k] || 0) < d.req[k]) n++;
+    (d.any || []).forEach(function (s) { if (bestOfSlot(s) < s.lv) n++; });
     return n;
   }
 
@@ -895,6 +927,19 @@
       var nl = d.req[k], hv = state.lv[k] || 0;
       if (hv < nl) defs.push({ id: k, sw: SK[k].sw, have: hv, need: nl, add: nl - hv, breadth: breadth[k] || 0, inAdd: !!addedSet[SK[k].sw] });
     }
+    (d.any || []).forEach(function (s) {
+      var bid = null, bScore = -1;
+      (s.any || []).forEach(function (id) {
+        if (!SK[id]) return;
+        var v = state.lv[id] || 0;
+        var bonus = state.added.indexOf(SK[id].sw) >= 0 ? 100 : 0;
+        var sc = v + bonus;
+        if (sc > bScore) { bScore = sc; bid = id; }
+      });
+      if (!bid) return;
+      var hv = state.lv[bid] || 0;
+      if (hv < s.lv) defs.push({ id: bid, sw: SK[bid].sw, have: hv, need: s.lv, add: s.lv - hv, breadth: breadth[bid] || 0, inAdd: !!addedSet[SK[bid].sw] });
+    });
     defs.sort(function (a, b) {
       if (a.inAdd !== b.inAdd) return a.inAdd ? -1 : 1;
       var ac = a.have > 0 ? 0 : 1, bc = b.have > 0 ? 0 : 1;
@@ -911,6 +956,7 @@
     });
     var fullLeft = 0;
     for (var k2 in d.req) fullLeft += Math.max(0, d.req[k2] - (state.lv[k2] || 0));
+    (d.any || []).forEach(function (s) { fullLeft += Math.max(0, s.lv - bestOfSlot(s)); });
     return { needUnits: needUnits, fullLeft: fullLeft, steps: steps, unlockAt: unlockAt, total: total };
   }
 
@@ -1243,6 +1289,13 @@
           '<span class="ireq-r">' + pipsHtml(have, d.req[k]) + ' <em>' + have + '/' + d.req[k] + '</em></span></div>';
       }
     }
+    (d.any || []).forEach(function (slot) {
+      var best = bestOfSlot(slot);
+      if (best >= slot.lv) {
+        metRows += '<div class="ireq ok"><span class="ireq-n">✓ ' + esc(slot.label || '任一') + '</span>' +
+          '<span class="ireq-r"><em>' + Math.min(best, slot.lv) + '/' + slot.lv + '</em></span></div>';
+      }
+    });
 
     var summary;
     if (inf.st === 'unlocked') summary = rt.fullLeft > 0 ? '已点亮 · 全满还差 ' + rt.fullLeft + ' 级' : '已点亮 · 已拉满';
@@ -1308,7 +1361,7 @@
     html += '<div class="lv-defs">' + [1, 2, 3].map(function (i) {
       return '<div class="lv-def' + (i === cur ? ' on' : '') + '"><b>L' + i + '</b>' + esc(LV_MEAN[i]) + '</div>';
     }).join('') + '</div>';
-    var rel = D.directions.filter(function (d) { return d.req[id]; });
+    var rel = D.directions.filter(function (d) { return dirHasSkill(d, id); });
     if (rel.length) {
       html += '<div class="ins-sub">关联方向</div><div class="ins-reqs">';
       rel.forEach(function (d) {
