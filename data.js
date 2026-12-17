@@ -1048,18 +1048,18 @@ const DATA = (() => {
   // 组合句式（V5）：能力 × 变现方式
   const comboModes = [
     { id: 'gig', label: '接单', suffix: '接单', mlv: 2, boosts: ['ab-sell', 'ab-price'],
-      what: '把 {offer} 直接卖给客户，按单收钱。', income: '按单 / 按天结算，旱涝不均', risks: ['客户压价', '回款拖延', '淡季'] },
-    { id: 'content', label: '内容', suffix: '内容号', mlv: 1, boosts: ['ab-oncam', 'ab-write', 'ab-edit'],
-      what: '把 {offer} 的过程做成内容，靠流量和商单。', income: '流量分成 + 商单，起号期收入接近 0', risks: ['起号慢', '平台规则', '更新压力'] },
-    { id: 'course', label: '开课', suffix: '课', mlv: 2, boosts: ['ab-teach', 'ab-speak', 'ab-write'],
-      what: '把 {offer} 的经验做成课、训练营或付费群。', income: '录一次课、卖很多次；靠信任', risks: ['卖不动', '退费口碑', '被盗录'] },
-    { id: 'asset', label: '模板', suffix: '模板', mlv: 2, boosts: ['ab-design', 'ab-ai', 'ab-auto'],
+      what: '拿 {offer} 接单：客户给钱，你按单交货。', income: '按单 / 按天结算，旱涝不均', risks: ['客户压价', '回款拖延', '淡季'] },
+    { id: 'content', label: '做内容', suffix: '内容号', mlv: 1, boosts: ['ab-oncam', 'ab-write', 'ab-edit'],
+      what: '把 {offer} 做成内容：流量分成、商单、带货。', income: '流量分成 + 商单，起号期收入接近 0', risks: ['起号慢', '平台规则', '更新压力'] },
+    { id: 'course', label: '卖课', suffix: '课程', mlv: 2, boosts: ['ab-teach', 'ab-speak', 'ab-write'],
+      what: '拿 {offer} 这门手艺卖课：录播、训练营、付费群都算。', income: '录一次课、卖很多次；靠信任', risks: ['卖不动', '退费口碑', '被盗录'] },
+    { id: 'asset', label: '卖模板', suffix: '模板', mlv: 2, boosts: ['ab-design', 'ab-ai', 'ab-auto'],
       what: '把 {offer} 的做法做成模板、预设或素材包。', income: '做一次卖多次，平台抽成', risks: ['同质化', '被搬运', '低价竞争'] },
-    { id: 'consult', label: '顾问', suffix: '顾问', mlv: 3, boosts: ['ab-speak', 'ab-pm', 'ab-contract'],
+    { id: 'consult', label: '做顾问', suffix: '顾问', mlv: 3, boosts: ['ab-speak', 'ab-pm', 'ab-contract'],
       what: '用 {offer} 的经验给团队或公司做顾问。', income: '按小时 / 项目计费，吃口碑', risks: ['交付非标', '责任风险', '靠人脉'] },
     { id: 'oversea', label: '出海', suffix: '出海', mlv: 2, boosts: ['ab-en'],
       what: '通过海外平台，把 {offer} 卖出国境。', income: '客单价更高，但收款、语言是门槛', risks: ['语言', '收款', '时区'] },
-    { id: 'studio', label: '工作室', suffix: '工作室', mlv: 3, boosts: ['ab-lead', 'ab-pm', 'ab-brand'],
+    { id: 'studio', label: '开工作室', suffix: '工作室', mlv: 3, boosts: ['ab-lead', 'ab-pm', 'ab-brand'],
       what: '把 {offer} 做成一个小工作室，带人做。', income: '团队产能，但先得养得起人', risks: ['发工资', '管理成本', '订单不稳'] }
   ];
 

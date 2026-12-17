@@ -458,10 +458,15 @@
     comboEls.clear();
     comboList.forEach(function (c) {
       var b = document.createElement('button');
-      b.className = 'node cnode';
+      b.className = 'node dir cnode ' + (c.pct >= 70 ? 'd-unlocked' : 'd-near');
       b.dataset.combo = c.key;
-      b.innerHTML = '<span class="c-wrap"><span class="c-mark">⚡</span><span class="c-label">' + esc(c.name) + '</span></span>';
+      b.innerHTML = '<span class="d-wrap"><span class="d-mark">' +
+        '<svg viewBox="0 0 44 44" aria-hidden="true"><circle class="d-track" cx="22" cy="22" r="18.5"></circle>' +
+        '<circle class="d-prog" cx="22" cy="22" r="18.5"></circle></svg>' +
+        '<span class="d-q">' + c.pct + '</span></span><span class="d-label">' + esc(c.name) + '</span></span>';
       nodesEl.appendChild(b);
+      var prog = b.querySelector('.d-prog');
+      if (prog) prog.style.strokeDashoffset = String(DIR_C * (1 - Math.min(1, c.pct / 100)));
       comboEls.set(c.key, b);
     });
   }
@@ -1218,9 +1223,9 @@
     m.boosts.forEach(function (id) { if (seenN[id]) return; seenN[id] = 1; needs.push({ id: id, need: 1, have: abilityLv(id) }); });
     var gaps = needs.filter(function (n) { return n.have < n.need; });
     var html = '';
-    html += '<div class="ins-top"><span class="ins-kicker">组合 · 能力 × 句式</span><button class="ins-x" type="button" aria-label="关闭">×</button></div>';
+    html += '<div class="ins-top"><span class="ins-kicker">组合 · 能力 × 变现方式</span><button class="ins-x" type="button" aria-label="关闭">×</button></div>';
     html += '<div class="ins-title">' + esc(c.name) + '</div>';
-    html += '<div class="ins-match"><b>' + c.pct + '%</b><span>' + esc(m.label) + ' · 能力组合</span></div>';
+    html += '<div class="ins-match"><b>' + c.pct + '%</b><span>' + esc(m.label) + ' · 变现方式</span></div>';
     html += '<p class="ins-blurb">' + esc(m.what.replace('{offer}', ab.offer)) + '</p>';
     if (state.partner && state.partner.lv) {
       var pl = state.partner.lv, pn = state.partner.n || '朋友', got = [], gotIds = {};
