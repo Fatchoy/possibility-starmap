@@ -427,7 +427,7 @@
     hub.dataset.sw = swId;
     hub.style.setProperty('--c', sw.color);
     if (animate) hub.style.setProperty('--d', '0ms');
-    hub.innerHTML = '<span class="n-inner"><i class="hub-dot"></i><span class="hub-name">' + esc(sw.name) + '</span><span class="hub-count">' + D.bySw[swId].length + '</span><span class="hub-del" role="button" title="删除该软件（连同已点亮的技能）">−</span><svg class="hub-trap" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M26 4 L214 4 Q232 4 234 16 L202 46 Q198 54 188 54 L52 54 Q42 54 38 46 L6 16 Q8 4 26 4 Z"/></svg></span>';
+    hub.innerHTML = '<span class="n-inner"><i class="hub-dot"></i><span class="hub-name">' + esc(sw.name) + '</span><span class="hub-count">' + D.bySw[swId].length + '</span><span class="hub-del" role="button" title="删除该软件（连同已点亮的技能）">−</span><svg class="hub-trap" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M30 4 C100 2 140 2 210 4 C229 5 236 14 232 26 C224 42 208 54 186 55 C150 58 90 58 54 55 C32 54 16 42 8 26 C4 14 11 5 30 4 Z"/></svg></span>';
     nodesEl.appendChild(hub);
     hubEls.set(swId, hub);
 
